@@ -244,7 +244,7 @@ export default function AdminTicketDesk({ initialCategoryFilter, initialStatusFi
             onClick={() => { setStatusFilter(s); setActiveThread(null) }}
             className={`shrink-0 px-3 py-1 rounded-lg text-xs font-semibold transition-all capitalize ${
               statusFilter === s
-                ? 'bg-[#ed143d] text-white shadow-md shadow-[#ed143d]/20'
+                ? 'bg-primary text-white shadow-md shadow-primary/20'
                 : 'text-slate-400 hover:text-white hover:bg-slate-800'
             }`}
           >
@@ -279,7 +279,7 @@ export default function AdminTicketDesk({ initialCategoryFilter, initialStatusFi
                   onClick={() => setActiveThread(t)}
                   className={`relative w-full text-left p-4 rounded-xl border transition-all overflow-hidden ${
                     activeThread?._id === t._id
-                      ? 'border-[#ed143d]/50 bg-[#ed143d]/5'
+                      ? 'border-primary/50 bg-primary/5'
                       : 'border-slate-800 bg-slate-900/60 hover:border-slate-700 hover:bg-slate-800/40'
                   }`}
                 >
@@ -396,7 +396,7 @@ export default function AdminTicketDesk({ initialCategoryFilter, initialStatusFi
                       <div key={msg._id} className={`flex ${isAdmin ? 'justify-end' : 'justify-start'}`}>
                         <div className={`max-w-[78%] flex flex-col gap-1 ${isAdmin ? 'items-end' : 'items-start'}`}>
                           <div className={`px-4 py-3 rounded-2xl text-sm leading-relaxed ${
-                            isAdmin ? 'bg-[#ed143d] text-white rounded-br-sm' : 'bg-slate-800 text-slate-200 rounded-bl-sm'
+                            isAdmin ? 'bg-primary text-white rounded-br-sm' : 'bg-slate-800 text-slate-200 rounded-bl-sm'
                           }`}>
                             {msg.body}
                           </div>
@@ -423,12 +423,12 @@ export default function AdminTicketDesk({ initialCategoryFilter, initialStatusFi
                       onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendReply() } }}
                       placeholder="Reply to student… (Enter to send)"
                       rows={2}
-                      className="flex-1 p-3 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white placeholder-slate-600 focus:border-[#ed143d] focus:outline-none resize-none"
+                      className="flex-1 p-3 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white placeholder-slate-600 focus:border-primary focus:outline-none resize-none"
                     />
                     <button
                       onClick={sendReply}
                       disabled={sending || !reply.trim()}
-                      className="shrink-0 p-3 bg-[#ed143d] hover:bg-rose-700 text-white rounded-xl transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-[#ed143d]/30"
+                      className="shrink-0 p-3 bg-primary hover:bg-secondary text-white rounded-xl transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-primary/30"
                     >
                       {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
                     </button>

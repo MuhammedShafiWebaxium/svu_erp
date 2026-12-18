@@ -252,7 +252,7 @@ export default function SupportTicketView({ studentId, studentName, initialThrea
         {!categoryFilter && (
           <button
             onClick={() => { setShowNewForm(true); setActiveThread(null) }}
-            className="flex items-center gap-2 px-4 py-2.5 bg-[#ed143d] hover:bg-rose-700 text-white rounded-xl text-sm font-semibold shadow-lg shadow-[#ed143d]/30 transition-all"
+            className="flex items-center gap-2 px-4 py-2.5 bg-primary hover:bg-secondary text-white rounded-xl text-sm font-semibold shadow-lg shadow-primary/30 transition-all"
           >
             <Plus className="w-4 h-4" /> New Ticket
           </button>
@@ -270,7 +270,7 @@ export default function SupportTicketView({ studentId, studentName, initialThrea
           >
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-base font-bold text-white flex items-center gap-2">
-                <LifeBuoy className="w-4 h-4 text-[#ed143d]" /> Submit New Ticket
+                <LifeBuoy className="w-4 h-4 text-primary" /> Submit New Ticket
               </h3>
               <button onClick={() => { setShowNewForm(false); setFormError('') }} className="p-1.5 text-slate-500 hover:text-white rounded-lg">
                 <X className="w-4 h-4" />
@@ -284,7 +284,7 @@ export default function SupportTicketView({ studentId, studentName, initialThrea
                   onChange={e => setNewSubject(e.target.value)}
                   required
                   placeholder="Brief description of your issue"
-                  className="w-full mt-1.5 p-3 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white placeholder-slate-600 focus:border-[#ed143d] focus:outline-none"
+                  className="w-full mt-1.5 p-3 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white placeholder-slate-600 focus:border-primary focus:outline-none"
                 />
               </div>
               <div className="grid grid-cols-2 gap-4">
@@ -293,7 +293,7 @@ export default function SupportTicketView({ studentId, studentName, initialThrea
                   <select
                     value={newCategory}
                     onChange={e => setNewCategory(e.target.value)}
-                    className="w-full mt-1.5 p-3 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white focus:border-[#ed143d] focus:outline-none"
+                    className="w-full mt-1.5 p-3 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white focus:border-primary focus:outline-none"
                   >
                     <option value="general">General</option>
                     <option value="academic">Academic</option>
@@ -311,7 +311,7 @@ export default function SupportTicketView({ studentId, studentName, initialThrea
                   <select
                     value={newPriority}
                     onChange={e => setNewPriority(e.target.value)}
-                    className="w-full mt-1.5 p-3 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white focus:border-[#ed143d] focus:outline-none"
+                    className="w-full mt-1.5 p-3 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white focus:border-primary focus:outline-none"
                   >
                     <option value="low">Low</option>
                     <option value="normal">Normal</option>
@@ -328,7 +328,7 @@ export default function SupportTicketView({ studentId, studentName, initialThrea
                   required
                   rows={4}
                   placeholder="Describe your issue in detail..."
-                  className="w-full mt-1.5 p-3 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white placeholder-slate-600 focus:border-[#ed143d] focus:outline-none resize-none"
+                  className="w-full mt-1.5 p-3 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white placeholder-slate-600 focus:border-primary focus:outline-none resize-none"
                 />
               </div>
               {formError && (
@@ -344,7 +344,7 @@ export default function SupportTicketView({ studentId, studentName, initialThrea
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="px-5 py-2.5 bg-[#ed143d] hover:bg-rose-700 text-white rounded-xl text-sm font-semibold shadow-lg shadow-[#ed143d]/30 disabled:opacity-60 flex items-center gap-2"
+                  className="px-5 py-2.5 bg-primary hover:bg-secondary text-white rounded-xl text-sm font-semibold shadow-lg shadow-primary/30 disabled:opacity-60 flex items-center gap-2"
                 >
                   {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
                   Submit Ticket
@@ -372,7 +372,7 @@ export default function SupportTicketView({ studentId, studentName, initialThrea
                 onClick={() => { setStatusFilter(s); setActiveThread(null) }}
                 className={`shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all capitalize ${
                   statusFilter === s
-                    ? 'bg-[#ed143d] text-white'
+                    ? 'bg-primary text-white'
                     : 'text-slate-400 hover:text-white hover:bg-slate-800'
                 }`}
               >
@@ -400,7 +400,7 @@ export default function SupportTicketView({ studentId, studentName, initialThrea
                 onClick={() => { setActiveThread(t); setShowNewForm(false) }}
                 className={`w-full text-left p-4 rounded-xl border transition-all ${
                   activeThread?._id === t._id
-                    ? 'border-[#ed143d]/50 bg-[#ed143d]/5'
+                    ? 'border-primary/50 bg-primary/5'
                     : 'border-slate-800 bg-slate-900/60 hover:border-slate-700 hover:bg-slate-800/40'
                 }`}
               >
@@ -491,7 +491,7 @@ export default function SupportTicketView({ studentId, studentName, initialThrea
                       <div key={msg._id} className={`flex ${isStudent ? 'justify-end' : 'justify-start'}`}>
                         <div className={`max-w-[78%] ${isStudent ? 'items-end' : 'items-start'} flex flex-col gap-1`}>
                           <div className={`px-4 py-3 rounded-2xl text-sm leading-relaxed ${
-                            isStudent ? 'bg-[#ed143d] text-white rounded-br-sm' : 'bg-slate-800 text-slate-200 rounded-bl-sm'
+                            isStudent ? 'bg-primary text-white rounded-br-sm' : 'bg-slate-800 text-slate-200 rounded-bl-sm'
                           }`}>
                             {msg.body}
                           </div>
@@ -520,12 +520,12 @@ export default function SupportTicketView({ studentId, studentName, initialThrea
                       }}
                       placeholder="Type a message… (Enter to send)"
                       rows={2}
-                      className="flex-1 p-3 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white placeholder-slate-600 focus:border-[#ed143d] focus:outline-none resize-none"
+                      className="flex-1 p-3 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white placeholder-slate-600 focus:border-primary focus:outline-none resize-none"
                     />
                     <button
                       onClick={sendReply}
                       disabled={sending || !reply.trim()}
-                      className="shrink-0 p-3 bg-[#ed143d] hover:bg-rose-700 text-white rounded-xl transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-[#ed143d]/30"
+                      className="shrink-0 p-3 bg-primary hover:bg-secondary text-white rounded-xl transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-primary/30"
                     >
                       {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
                     </button>

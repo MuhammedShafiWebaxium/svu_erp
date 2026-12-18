@@ -36,7 +36,7 @@ export default function AdminNavbar({
             placeholder="Search..."
             value={searchQuery}
             onChange={event => onSearchChange(event.target.value)}
-            className="w-full rounded-xl border border-slate-800 bg-slate-900 py-1.5 sm:py-2 pl-9 sm:pl-10 pr-3 sm:pr-4 text-xs sm:text-sm text-slate-200 placeholder-slate-500 transition-all focus:border-[#ed143d] focus:outline-none focus:ring-1 focus:ring-[#ed143d]"
+            className="w-full rounded-xl border border-slate-800 bg-slate-900 py-1.5 sm:py-2 pl-9 sm:pl-10 pr-3 sm:pr-4 text-xs sm:text-sm text-slate-200 placeholder-slate-500 transition-all focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
           />
         </div>
       </div>
@@ -54,7 +54,7 @@ export default function AdminNavbar({
 
         {notificationControl || <button type="button" aria-label="Notifications" className="relative rounded-xl border border-slate-800 bg-slate-900 p-2 sm:p-2.5 text-slate-400 transition-all hover:border-slate-700 hover:text-white">
           <Bell className="h-5 w-5" />
-          <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-[#ed143d] ring-2 ring-slate-950" />
+          <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-primary ring-2 ring-slate-950" />
         </button>}
       </div>
     </header>

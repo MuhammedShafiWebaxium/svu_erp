@@ -130,7 +130,7 @@ export default function AdminAnnouncementDesk() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h2 className="text-xl sm:text-2xl font-bold text-white flex items-center gap-2">
-            <Bell className="w-5 h-5 sm:w-6 sm:h-6 text-[#ed143d]" />
+            <Bell className="w-5 h-5 sm:w-6 sm:h-6 text-primary" />
             Announcement Management
           </h2>
           <p className="text-slate-400 text-xs sm:text-sm mt-1">
@@ -145,7 +145,7 @@ export default function AdminAnnouncementDesk() {
           )}
           <button
             onClick={() => { setShowForm(p => !p); setErrorMsg(null) }}
-            className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#ed143d] hover:bg-rose-700 text-white text-xs sm:text-sm font-bold shadow-lg shadow-[#ed143d]/30 transition-all"
+            className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-primary hover:bg-secondary text-white text-xs sm:text-sm font-bold shadow-lg shadow-primary/30 transition-all"
           >
             {showForm ? <X className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
             {showForm ? 'Cancel' : 'New Announcement'}
@@ -164,7 +164,7 @@ export default function AdminAnnouncementDesk() {
       {showForm && (
         <div className="rounded-3xl border border-slate-800 bg-slate-900/80 p-4 sm:p-6 shadow-xl space-y-5">
           <h3 className="text-sm sm:text-base font-bold text-white border-b border-slate-800 pb-3.5 flex items-center gap-2">
-            <Plus className="w-4 h-4 text-[#ed143d]" />
+            <Plus className="w-4 h-4 text-primary" />
             Create New Announcement
           </h3>
 
@@ -181,7 +181,7 @@ export default function AdminAnnouncementDesk() {
               <input
                 required value={title} onChange={e => setTitle(e.target.value)}
                 placeholder="e.g. Exam Hall Change — Semester 4"
-                className="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-[#ed143d] focus:ring-1 focus:ring-[#ed143d]"
+                className="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
               />
             </div>
 
@@ -191,7 +191,7 @@ export default function AdminAnnouncementDesk() {
               <textarea
                 required value={message} onChange={e => setMessage(e.target.value)}
                 rows={3} placeholder="Write the full announcement text here..."
-                className="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-[#ed143d] focus:ring-1 focus:ring-[#ed143d] resize-none"
+                className="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary resize-none"
               />
             </div>
 
@@ -202,7 +202,7 @@ export default function AdminAnnouncementDesk() {
                 <select
                   value={targetType}
                   onChange={e => { setTargetType(e.target.value as 'all' | 'branch' | 'student'); setTargetValue('') }}
-                  className="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-xs sm:text-sm text-white focus:outline-none focus:border-[#ed143d]"
+                  className="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-xs sm:text-sm text-white focus:outline-none focus:border-primary"
                 >
                   <option value="all">All Students</option>
                   <option value="branch">Specific Branch</option>
@@ -213,7 +213,7 @@ export default function AdminAnnouncementDesk() {
                 <label className="text-xs font-semibold text-slate-300 block mb-1.5">Priority</label>
                 <select
                   value={priority} onChange={e => setPriority(e.target.value as 'normal' | 'high' | 'urgent')}
-                  className="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-xs sm:text-sm text-white focus:outline-none focus:border-[#ed143d]"
+                  className="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-xs sm:text-sm text-white focus:outline-none focus:border-primary"
                 >
                   <option value="normal">Normal</option>
                   <option value="high">High</option>
@@ -231,7 +231,7 @@ export default function AdminAnnouncementDesk() {
                 <input
                   required value={targetValue} onChange={e => setTargetValue(e.target.value)}
                   placeholder={targetType === 'branch' ? 'e.g. Computer Science and Engineering' : 'e.g. SVU2024CS001'}
-                  className="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-[#ed143d] focus:ring-1 focus:ring-[#ed143d]"
+                  className="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
                 />
               </div>
             )}
@@ -246,7 +246,7 @@ export default function AdminAnnouncementDesk() {
                     onClick={() => setDurationHours(opt.hours)}
                     className={`px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-lg text-xs font-semibold border transition-all ${
                       durationHours === opt.hours
-                        ? 'bg-[#ed143d] border-[#ed143d] text-white shadow-md shadow-[#ed143d]/20'
+                        ? 'bg-primary border-primary text-white shadow-md shadow-primary/20'
                         : 'bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-600 hover:text-slate-200'
                     }`}
                   >
@@ -260,7 +260,7 @@ export default function AdminAnnouncementDesk() {
               <button type="button" onClick={() => { setShowForm(false); resetForm() }} className="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 hover:bg-slate-700 text-xs sm:text-sm font-semibold transition-colors">
                 Cancel
               </button>
-              <button type="submit" disabled={submitting} className="inline-flex items-center justify-center gap-2 px-4 sm:px-5 py-2 rounded-xl bg-[#ed143d] hover:bg-rose-700 text-white text-xs sm:text-sm font-bold shadow-lg shadow-[#ed143d]/30 transition-all disabled:opacity-50">
+              <button type="submit" disabled={submitting} className="inline-flex items-center justify-center gap-2 px-4 sm:px-5 py-2 rounded-xl bg-primary hover:bg-secondary text-white text-xs sm:text-sm font-bold shadow-lg shadow-primary/30 transition-all disabled:opacity-50">
                 {submitting && <RefreshCw className="w-3.5 h-3.5 animate-spin" />}
                 Post Announcement
               </button>
@@ -273,7 +273,7 @@ export default function AdminAnnouncementDesk() {
       <div className="rounded-3xl border border-slate-800 bg-slate-900/80 shadow-xl overflow-hidden">
         <div className="flex items-center justify-between p-4 sm:p-6 border-b border-slate-800">
           <h3 className="font-bold text-white flex items-center gap-2 text-xs sm:text-sm">
-            <Bell className="w-4 h-4 text-[#ed143d]" />
+            <Bell className="w-4 h-4 text-primary" />
             All Announcements
           </h3>
           <span className="text-xs text-slate-400">{announcements.length} total · {activeCount} active</span>
@@ -281,7 +281,7 @@ export default function AdminAnnouncementDesk() {
 
         {isLoading ? (
           <div className="p-12 text-center text-slate-500">
-            <RefreshCw className="w-6 h-6 animate-spin mx-auto mb-3 text-[#ed143d]" />
+            <RefreshCw className="w-6 h-6 animate-spin mx-auto mb-3 text-primary" />
             <p className="text-sm">Loading...</p>
           </div>
         ) : announcements.length === 0 ? (

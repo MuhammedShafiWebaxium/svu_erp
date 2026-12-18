@@ -85,7 +85,7 @@ svu_new1/
 │   ├── router.tsx          createTanStackRouter factory
 │   ├── routeTree.gen.ts    Auto-generated route tree
 │   └── styles.css          Tailwind entry + light-theme overrides
-├── public/image/           svu.jpg, svu-mark.svg
+├── public/image/           svu.png, svu-mark.svg
 ├── .env                    Committed credentials — see gaps doc
 ├── vercel.json             Route rewrites for prod
 ├── vite.config.ts          Vite config + inline dev API server

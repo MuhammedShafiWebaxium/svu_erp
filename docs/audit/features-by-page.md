@@ -6,7 +6,7 @@
 
 **Files:** `src/routes/login.tsx` → `src/components/LoginPage.tsx`
 
-- Two-panel card; background `/image/svu.jpg`
+- Two-panel card; background `/image/svu.png`
 - Fields:
   - `phone` — `type="tel" required`, placeholder `9876543210`
   - `dob` — `type="text" required`, placeholder `18092002 (DDMMYYYY)`. ISO format also accepted by server.

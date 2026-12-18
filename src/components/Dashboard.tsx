@@ -243,7 +243,7 @@ const ModernCard: React.FC<ModernCardProps> = ({ title, value, change, icon: Ico
 
       <div className="flex items-center justify-between mb-4">
         <span className="text-slate-400 text-sm font-medium tracking-wide">{title}</span>
-        <div className="kpi-icon rounded-xl bg-slate-800/80 p-3 text-[#ed143d]">
+        <div className="kpi-icon rounded-xl bg-slate-800/80 p-3 text-primary">
           <Icon className="w-5 h-5" />
         </div>
       </div>
@@ -537,7 +537,7 @@ export default function Dashboard() {
   };
 
   return (
-    <div className="h-screen overflow-hidden bg-slate-950 text-slate-100 font-sans selection:bg-[#ed143d] selection:text-white antialiased">
+    <div className="h-screen overflow-hidden bg-slate-950 text-slate-100 font-sans selection:bg-primary selection:text-white antialiased">
       
       {/* Toast Notification Banner */}
       <AnimatePresence>
@@ -546,7 +546,7 @@ export default function Dashboard() {
             initial={{ opacity: 0, y: -50 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -50 }}
-            className="fixed top-5 right-5 z-50 flex items-center space-x-3 bg-[#ed143d] text-white px-5 py-3 rounded-xl shadow-2xl shadow-[#ed143d]/40 font-medium"
+            className="fixed top-5 right-5 z-50 flex items-center space-x-3 bg-primary text-white px-5 py-3 rounded-xl shadow-2xl shadow-primary/40 font-medium"
           >
             <Sparkles className="w-5 h-5 animate-pulse" />
             <span>{notification}</span>
@@ -649,13 +649,13 @@ export default function Dashboard() {
                     <div className="flex flex-col gap-3 border-b border-slate-800 p-6 sm:flex-row sm:items-center sm:justify-between">
                       <div>
                         <h3 className="text-lg font-bold text-white flex items-center space-x-2">
-                          <Activity className="w-5 h-5 text-[#ed143d]" />
+                          <Activity className="w-5 h-5 text-primary" />
                           <span>Campus Performance & Engagement</span>
                         </h3>
                         <p className="mt-1 text-xs text-slate-400">Six-month academic health and engagement summary</p>
                       </div>
                       <div className="flex items-center gap-2">
-                        <span className="rounded-full border border-[#ed143d]/30 bg-[#ed143d]/10 px-3 py-1 text-xs font-semibold text-[#ed143d]">
+                        <span className="rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
                           Live data
                         </span>
                       </div>
@@ -690,7 +690,7 @@ export default function Dashboard() {
                             const healthClasses = health === 'Excellent'
                               ? 'border-emerald-500/20 bg-emerald-500/10 text-emerald-400'
                               : health === 'Strong'
-                                ? 'border-[#ed143d]/30 bg-[#ed143d]/10 text-[#ed143d]'
+                                ? 'border-primary/30 bg-primary/10 text-primary'
                                 : 'border-amber-500/20 bg-amber-500/10 text-amber-400';
                             const maxEnrollments = Math.max(...chartData.map(r => r.enrollments), 1);
                             const barWidth = Math.round((row.enrollments / maxEnrollments) * 100);
@@ -699,7 +699,7 @@ export default function Dashboard() {
                               <tr key={`${row.month}-${row.year}`} className="group transition-colors hover:bg-slate-800/40">
                                 <td className="px-6 py-4">
                                   <div className="flex items-center gap-3">
-                                    <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-800 text-xs font-extrabold text-white transition-colors group-hover:bg-[#ed143d]">
+                                    <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-800 text-xs font-extrabold text-white transition-colors group-hover:bg-primary">
                                       {row.month}
                                     </span>
                                     <div>
@@ -711,7 +711,7 @@ export default function Dashboard() {
                                 <td className="px-4 py-4">
                                   <div className="flex items-center gap-3">
                                     <div className="h-1.5 w-16 overflow-hidden rounded-full bg-slate-800">
-                                      <div className="h-full rounded-full bg-[#ed143d]" style={{ width: `${barWidth}%` }} />
+                                      <div className="h-full rounded-full bg-primary" style={{ width: `${barWidth}%` }} />
                                     </div>
                                     <span className="text-sm font-bold text-white">{row.enrollments}</span>
                                   </div>
@@ -744,7 +744,7 @@ export default function Dashboard() {
                   <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-6 shadow-xl backdrop-blur-xl flex flex-col justify-between">
                     <div>
                       <h3 className="text-lg font-bold text-white mb-1 flex items-center space-x-2">
-                        <Layers className="w-5 h-5 text-[#ed143d]" />
+                        <Layers className="w-5 h-5 text-primary" />
                         <span>Department Distribution</span>
                       </h3>
                       <p className="text-xs text-slate-400 mb-4">Enrollment by major specialization</p>
@@ -798,10 +798,10 @@ export default function Dashboard() {
                   <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-6 shadow-xl">
                     <div className="flex items-center justify-between mb-4">
                       <h3 className="text-base font-bold text-white flex items-center space-x-2">
-                        <Video className="w-5 h-5 text-[#ed143d]" />
+                        <Video className="w-5 h-5 text-primary" />
                         <span>Today's Live Classes</span>
                       </h3>
-                      <button onClick={() => setActiveTab('classes')} className="text-xs text-[#ed143d] hover:underline flex items-center">
+                      <button onClick={() => setActiveTab('classes')} className="text-xs text-primary hover:underline flex items-center">
                         View All <ChevronRight className="w-3 h-3 ml-1" />
                       </button>
                     </div>
@@ -814,7 +814,7 @@ export default function Dashboard() {
                       ) : classes.slice(0, 3).map((cls) => (
                         <div key={cls.id} className="p-3.5 bg-slate-950/60 border border-slate-800/80 rounded-xl flex flex-col xs:flex-row sm:items-center justify-between gap-3">
                           <div className="flex items-center space-x-3 min-w-0">
-                            <div className={`p-2.5 rounded-lg shrink-0 ${cls.status === 'Live Now' ? 'bg-[#ed143d]/20 text-[#ed143d] animate-pulse' : 'bg-slate-800 text-slate-400'}`}>
+                            <div className={`p-2.5 rounded-lg shrink-0 ${cls.status === 'Live Now' ? 'bg-primary/20 text-primary animate-pulse' : 'bg-slate-800 text-slate-400'}`}>
                               <Video className="w-4 h-4" />
                             </div>
                             <div className="min-w-0">
@@ -826,7 +826,7 @@ export default function Dashboard() {
                             onClick={() => handleToggleClass(cls.id)}
                             className={`shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all self-end xs:self-auto ${
                               cls.status === 'Live Now'
-                                ? 'bg-[#ed143d] text-white shadow-md shadow-[#ed143d]/30'
+                                ? 'bg-primary text-white shadow-md shadow-primary/30'
                                 : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
                             }`}
                           >
@@ -840,10 +840,10 @@ export default function Dashboard() {
                   <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-6 shadow-xl">
                     <div className="flex items-center justify-between mb-4">
                       <h3 className="text-base font-bold text-white flex items-center space-x-2">
-                        <LifeBuoy className="w-5 h-5 text-[#ed143d]" />
+                        <LifeBuoy className="w-5 h-5 text-primary" />
                         <span>Recent Support Tickets</span>
                       </h3>
-                      <button onClick={() => setActiveTab('tickets')} className="text-xs text-[#ed143d] hover:underline flex items-center">
+                      <button onClick={() => setActiveTab('tickets')} className="text-xs text-primary hover:underline flex items-center">
                         Desk <ChevronRight className="w-3 h-3 ml-1" />
                       </button>
                     </div>
@@ -905,7 +905,7 @@ export default function Dashboard() {
                       <p className="mt-1 text-xs text-slate-600">Listings added via the API will appear here.</p>
                     </div>
                   ) : filteredInternships.map((intern) => (
-                    <div key={intern.id} className="bg-slate-900/90 border border-slate-800 rounded-2xl p-6 shadow-xl flex flex-col justify-between hover:border-[#ed143d]/40 transition-all">
+                    <div key={intern.id} className="bg-slate-900/90 border border-slate-800 rounded-2xl p-6 shadow-xl flex flex-col justify-between hover:border-primary/40 transition-all">
                       <div>
                         <div className="flex items-center space-x-3 mb-4">
                           <div className="w-12 h-12 rounded-xl bg-slate-800 flex items-center justify-center text-2xl border border-slate-700">
@@ -927,8 +927,8 @@ export default function Dashboard() {
                       </div>
 
                       <div className="pt-4 border-t border-slate-800 flex items-center justify-between">
-                        <span className="text-xs text-[#ed143d] font-semibold">{intern.status}</span>
-                        <button className="px-3.5 py-1.5 bg-slate-800 hover:bg-[#ed143d] text-white rounded-xl text-xs font-semibold transition-all">
+                        <span className="text-xs text-primary font-semibold">{intern.status}</span>
+                        <button className="px-3.5 py-1.5 bg-slate-800 hover:bg-primary text-white rounded-xl text-xs font-semibold transition-all">
                           Apply / Refer
                         </button>
                       </div>
@@ -958,12 +958,12 @@ export default function Dashboard() {
                   ) : filteredClasses.map((cls) => (
                     <div key={cls.id} className="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                       <div className="flex items-start sm:items-center space-x-3 sm:space-x-4 min-w-0">
-                        <div className={`p-3 rounded-xl shrink-0 ${cls.status === 'Live Now' ? 'bg-[#ed143d] text-white shadow-lg shadow-[#ed143d]/40' : 'bg-slate-800 text-slate-400'}`}>
+                        <div className={`p-3 rounded-xl shrink-0 ${cls.status === 'Live Now' ? 'bg-primary text-white shadow-lg shadow-primary/40' : 'bg-slate-800 text-slate-400'}`}>
                           <Video className="w-5 h-5 sm:w-6 sm:h-6" />
                         </div>
                         <div className="min-w-0">
                           <div className="flex items-center space-x-2">
-                            <span className="text-xs font-mono text-[#ed143d] font-bold">{cls.code}</span>
+                            <span className="text-xs font-mono text-primary font-bold">{cls.code}</span>
                             <span className="text-xs text-slate-500">• {cls.room}</span>
                           </div>
                           <h3 className="text-sm sm:text-base font-bold text-white mt-0.5 leading-snug">{cls.title}</h3>
@@ -977,7 +977,7 @@ export default function Dashboard() {
                           onClick={() => handleToggleClass(cls.id)}
                           className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${
                             cls.status === 'Live Now'
-                              ? 'bg-[#ed143d] text-white shadow-lg shadow-[#ed143d]/30 animate-pulse'
+                              ? 'bg-primary text-white shadow-lg shadow-primary/30 animate-pulse'
                               : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
                           }`}
                         >
@@ -1018,7 +1018,7 @@ export default function Dashboard() {
               initial={{ scale: 0.9, opacity: 0, y: 20 }}
               animate={{ scale: 1, opacity: 1, y: 0 }}
               exit={{ scale: 0.9, opacity: 0, y: 20 }}
-              className="relative w-full max-w-lg bg-slate-900 border border-slate-800 rounded-3xl p-4 sm:p-6 shadow-2xl shadow-[#ed143d]/20 z-10 max-h-[90vh] overflow-y-auto"
+              className="relative w-full max-w-lg bg-slate-900 border border-slate-800 rounded-3xl p-4 sm:p-6 shadow-2xl shadow-primary/20 z-10 max-h-[90vh] overflow-y-auto"
             >
               <div className="flex items-center justify-between pb-4 border-b border-slate-800">
                 <h3 className="text-xl font-bold text-white capitalize">
@@ -1036,20 +1036,20 @@ export default function Dashboard() {
                   <>
                     <div>
                       <label className="text-xs font-semibold text-slate-300">Full Name</label>
-                      <input name="name" required placeholder="e.g. Elena Rostova" className="w-full mt-1.5 p-3 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white focus:border-[#ed143d] focus:outline-none" />
+                      <input name="name" required placeholder="e.g. Elena Rostova" className="w-full mt-1.5 p-3 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white focus:border-primary focus:outline-none" />
                     </div>
                     <div>
                       <label className="text-xs font-semibold text-slate-300">Email Address</label>
-                      <input name="email" type="email" required placeholder="e.g. elena@edu.io" className="w-full mt-1.5 p-3 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white focus:border-[#ed143d] focus:outline-none" />
+                      <input name="email" type="email" required placeholder="e.g. elena@edu.io" className="w-full mt-1.5 p-3 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white focus:border-primary focus:outline-none" />
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div>
                         <label className="text-xs font-semibold text-slate-300">Department</label>
-                        <input name="department" defaultValue="Computer Science" className="w-full mt-1.5 p-3 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white focus:border-[#ed143d] focus:outline-none" />
+                        <input name="department" defaultValue="Computer Science" className="w-full mt-1.5 p-3 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white focus:border-primary focus:outline-none" />
                       </div>
                       <div>
                         <label className="text-xs font-semibold text-slate-300">Target GPA</label>
-                        <input name="gpa" defaultValue="3.85" className="w-full mt-1.5 p-3 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white focus:border-[#ed143d] focus:outline-none" />
+                        <input name="gpa" defaultValue="3.85" className="w-full mt-1.5 p-3 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white focus:border-primary focus:outline-none" />
                       </div>
                     </div>
                   </>
@@ -1059,21 +1059,21 @@ export default function Dashboard() {
                   <>
                     <div>
                       <label className="text-xs font-semibold text-slate-300">Assignment Title</label>
-                      <input name="title" required placeholder="e.g. Distributed Systems Lab 04" className="w-full mt-1.5 p-3 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white focus:border-[#ed143d] focus:outline-none" />
+                      <input name="title" required placeholder="e.g. Distributed Systems Lab 04" className="w-full mt-1.5 p-3 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white focus:border-primary focus:outline-none" />
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div>
                         <label className="text-xs font-semibold text-slate-300">Course Code</label>
-                        <input name="course" defaultValue="CS-401" className="w-full mt-1.5 p-3 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white focus:border-[#ed143d] focus:outline-none" />
+                        <input name="course" defaultValue="CS-401" className="w-full mt-1.5 p-3 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white focus:border-primary focus:outline-none" />
                       </div>
                       <div>
                         <label className="text-xs font-semibold text-slate-300">Deadline</label>
-                        <input name="deadline" type="date" required min={new Date().toISOString().split('T')[0]} className="w-full mt-1.5 p-3 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white focus:border-[#ed143d] focus:outline-none" />
+                        <input name="deadline" type="date" required min={new Date().toISOString().split('T')[0]} className="w-full mt-1.5 p-3 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white focus:border-primary focus:outline-none" />
                       </div>
                     </div>
                     <div>
                       <label className="text-xs font-semibold text-slate-300">Priority Level</label>
-                      <select name="priority" className="w-full mt-1.5 p-3 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white focus:border-[#ed143d] focus:outline-none">
+                      <select name="priority" className="w-full mt-1.5 p-3 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white focus:border-primary focus:outline-none">
                         <option value="Urgent">Urgent</option>
                         <option value="High">High</option>
                         <option value="Medium">Medium</option>
@@ -1087,15 +1087,15 @@ export default function Dashboard() {
                   <>
                     <div>
                       <label className="text-xs font-semibold text-slate-300">Subject Summary</label>
-                      <input name="subject" required placeholder="e.g. Need additional GPU quota for PyTorch model" className="w-full mt-1.5 p-3 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white focus:border-[#ed143d] focus:outline-none" />
+                      <input name="subject" required placeholder="e.g. Need additional GPU quota for PyTorch model" className="w-full mt-1.5 p-3 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white focus:border-primary focus:outline-none" />
                     </div>
                     <div>
                       <label className="text-xs font-semibold text-slate-300">Requested By</label>
-                      <input name="user" required placeholder="e.g. Your full name" className="w-full mt-1.5 p-3 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white focus:border-[#ed143d] focus:outline-none" />
+                      <input name="user" required placeholder="e.g. Your full name" className="w-full mt-1.5 p-3 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white focus:border-primary focus:outline-none" />
                     </div>
                     <div>
                       <label className="text-xs font-semibold text-slate-300">Category</label>
-                      <select name="category" className="w-full mt-1.5 p-3 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white focus:border-[#ed143d] focus:outline-none">
+                      <select name="category" className="w-full mt-1.5 p-3 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white focus:border-primary focus:outline-none">
                         <option value="Tech Support">Tech Support</option>
                         <option value="Academic">Academic</option>
                         <option value="Administration">Administration</option>
@@ -1104,7 +1104,7 @@ export default function Dashboard() {
                     </div>
                     <div>
                       <label className="text-xs font-semibold text-slate-300">Priority Level</label>
-                      <select name="priority" className="w-full mt-1.5 p-3 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white focus:border-[#ed143d] focus:outline-none">
+                      <select name="priority" className="w-full mt-1.5 p-3 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white focus:border-primary focus:outline-none">
                         <option value="Urgent">Urgent</option>
                         <option value="High">High</option>
                         <option value="Medium">Medium</option>
@@ -1124,7 +1124,7 @@ export default function Dashboard() {
                   </button>
                   <button
                     type="submit"
-                    className="px-5 py-2.5 bg-[#ed143d] hover:bg-rose-700 text-white rounded-xl text-sm font-semibold shadow-lg shadow-[#ed143d]/30"
+                    className="px-5 py-2.5 bg-primary hover:bg-secondary text-white rounded-xl text-sm font-semibold shadow-lg shadow-primary/30"
                   >
                     Save & Submit
                   </button>

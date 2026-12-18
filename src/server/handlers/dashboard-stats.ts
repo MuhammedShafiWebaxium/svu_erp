@@ -5,7 +5,7 @@ import { SupportThread } from '../../models/SupportThread.js'
 import { Assignment } from '../../models/Assignment.js'
 
 const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-const PIE_COLORS = ['#ed143d', '#f43f5e', '#fb7185', '#fda4af', '#fecdd3', '#ffe4e6']
+const PIE_COLORS = ['#DB5E17', '#00267D', '#EF914E', '#3760AE', '#F5BC8D', '#829DCE']
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   res.setHeader('Access-Control-Allow-Origin', '*')

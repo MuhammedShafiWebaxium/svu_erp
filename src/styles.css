@@ -1,5 +1,10 @@
 @import "tailwindcss";
 
+@theme {
+  --color-primary: #DB5E17;
+  --color-secondary: #00267D;
+}
+
 :root {
   color-scheme: dark;
   font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -86,12 +91,10 @@
   color: #94a3b8 !important;
 }
 
-:root[data-theme="light"] button[class~="bg-[#ed143d]"],
-:root[data-theme="light"] button[class~="bg-[#ed143d]"] *,
-:root[data-theme="light"] [class~="bg-[#ed143d]"][class~="text-white"],
-:root[data-theme="light"] [class~="bg-[#ed143d]"] [class~="text-white"],
-:root[data-theme="light"] .group:hover [class~="group-hover:bg-[#ed143d]"] {
-  background-color: #ed143d !important;
+/* Keep foregrounds white on solid brand surfaces in both themes. */
+:root :is([class~="bg-primary"], [class~="bg-secondary"])[class~="text-white"],
+:root :is([class~="bg-primary"], [class~="bg-secondary"]) [class~="text-white"],
+:root :is(button, a):is([class~="bg-primary"], [class~="bg-secondary"]) {
   color: #fff !important;
 }
 
@@ -112,7 +115,7 @@
 }
 
 :root[data-theme="light"] .kpi-card:hover .kpi-icon {
-  background-color: #ed143d !important;
+  background-color: var(--color-primary) !important;
   color: #fff !important;
 }
 
@@ -132,7 +135,7 @@
 /* Student profile has layered, translucent dark surfaces that need more
    specific light-mode treatment than the shared slate token overrides. */
 :root[data-theme="light"] .student-profile .profile-hero {
-  background: linear-gradient(135deg, #ffffff 0%, #ffffff 58%, #fff1f2 100%) !important;
+  background: linear-gradient(135deg, #ffffff 0%, #ffffff 58%, color-mix(in srgb, var(--color-primary) 8%, white) 100%) !important;
   border-color: #e2e8f0 !important;
   box-shadow: 0 22px 55px -32px rgb(15 23 42 / 0.28);
 }
@@ -171,9 +174,9 @@
 }
 
 :root[data-theme="light"] .student-profile .student-id-avatar {
-  background: linear-gradient(145deg, #fff1f2, #ffe4e6) !important;
+  background: linear-gradient(145deg, color-mix(in srgb, var(--color-primary) 8%, white), color-mix(in srgb, var(--color-primary) 16%, white)) !important;
   border-color: rgb(237 20 61 / 0.2) !important;
-  color: #ed143d !important;
+  color: var(--color-primary) !important;
 }
 
 :root[data-theme="light"] .student-profile .student-id-barcode {
@@ -215,8 +218,8 @@
   background-color: #f8fafc !important;
 }
 
-:root[data-theme="light"] .admin-ticket-desk [class~="bg-[#ed143d]/5"] {
-  background-color: #fff1f2 !important;
+:root[data-theme="light"] .admin-ticket-desk [class~="bg-primary/5"] {
+  background-color: color-mix(in srgb, var(--color-primary) 8%, white) !important;
 }
 
 :root[data-theme="light"] .student-support-center [class~="bg-slate-900/60"],
@@ -239,8 +242,8 @@
   background-color: #f8fafc !important;
 }
 
-:root[data-theme="light"] .student-support-center [class~="bg-[#ed143d]/5"] {
-  background-color: #fff1f2 !important;
+:root[data-theme="light"] .student-support-center [class~="bg-primary/5"] {
+  background-color: color-mix(in srgb, var(--color-primary) 8%, white) !important;
 }
 
 /* Complete light-mode coverage for both support workspaces. These components
@@ -315,8 +318,8 @@
   background-color: #f8fafc !important;
 }
 
-:root[data-theme="light"] .notification-center [class~="bg-[#ed143d]/5"] {
-  background-color: #fff1f2 !important;
+:root[data-theme="light"] .notification-center [class~="bg-primary/5"] {
+  background-color: color-mix(in srgb, var(--color-primary) 8%, white) !important;
 }
 
 :root[data-theme="light"] .notification-center [class~="text-slate-600"] {
@@ -414,7 +417,7 @@ button {
 
 .kpi-card:hover .kpi-icon {
   color: #fff;
-  background-color: #ed143d;
+  background-color: var(--color-primary);
   transform: translateY(-2px);
 }
 
@@ -424,7 +427,7 @@ button {
 }
 
 .kpi-card:hover .kpi-arrow {
-  color: #ed143d;
+  color: var(--color-primary);
   transform: translate(2px, -2px);
 }
 

@@ -131,12 +131,12 @@ function StudentAcademicModal({
         onClick={e => e.stopPropagation()}
       >
         {/* Top accent stripe */}
-        <div className="h-0.75 bg-linear-to-r from-[#ed143d] via-[#ed143d]/60 to-transparent shrink-0" />
+        <div className="h-0.75 bg-linear-to-r from-primary via-primary/60 to-transparent shrink-0" />
 
         {/* Header */}
         <div className="flex items-center gap-4 px-6 pt-5 pb-4 shrink-0">
-          <div className="w-11 h-11 rounded-xl bg-[#ed143d]/10 border border-[#ed143d]/20 flex items-center justify-center shrink-0">
-            <GraduationCap className="w-5 h-5 text-[#ed143d]" />
+          <div className="w-11 h-11 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center shrink-0">
+            <GraduationCap className="w-5 h-5 text-primary" />
           </div>
           <div className="flex-1 min-w-0">
             <h3 className="text-base font-bold text-white truncate">{name}</h3>
@@ -164,7 +164,7 @@ function StudentAcademicModal({
                   onClick={() => setTab(t.id)}
                   className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-lg text-xs font-semibold transition-all duration-150 ${
                     isActive
-                      ? 'bg-[#ed143d] text-white shadow-lg shadow-[#ed143d]/30'
+                      ? 'bg-primary text-white shadow-lg shadow-primary/30'
                       : 'text-slate-400 hover:text-slate-200 hover:bg-slate-700/50'
                   }`}
                 >
@@ -218,7 +218,7 @@ function StudentAcademicModal({
 
                   return (
                     <div key={i} className="relative bg-slate-800/50 border border-slate-700/40 rounded-xl overflow-hidden">
-                      <div className="absolute left-0 inset-y-0 w-0.75 bg-[#ed143d]" />
+                      <div className="absolute left-0 inset-y-0 w-0.75 bg-primary" />
                       <div className="pl-5 pr-4 pt-4 pb-3">
                         <div className="flex items-start justify-between gap-3">
                           <div className="min-w-0 flex-1">
@@ -226,7 +226,7 @@ function StudentAcademicModal({
                             <p className="text-[11px] font-mono text-slate-500 mt-0.5">{code}</p>
                           </div>
                           {typeLabel && (
-                            <span className="shrink-0 text-[10px] font-bold px-2 py-1 rounded-lg border bg-[#ed143d]/10 border-[#ed143d]/30 text-[#ed143d]">
+                            <span className="shrink-0 text-[10px] font-bold px-2 py-1 rounded-lg border bg-primary/10 border-primary/30 text-primary">
                               {typeLabel}
                             </span>
                           )}
@@ -246,7 +246,7 @@ function StudentAcademicModal({
                           )}
                         </div>
                         {deadline && (
-                          <div className="mt-3 pt-3 border-t border-slate-700/40 flex items-center gap-2 text-xs text-[#ed143d]">
+                          <div className="mt-3 pt-3 border-t border-slate-700/40 flex items-center gap-2 text-xs text-primary">
                             <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                             <span>Deadline: <strong>{deadline}</strong></span>
                           </div>
@@ -350,7 +350,7 @@ function StudentDirectoryPage() {
           </button>
           <button
             onClick={() => navigate({ to: '/import' })}
-            className="px-4 py-2.5 bg-[#ed143d] hover:bg-rose-700 text-white rounded-xl text-sm font-semibold shadow-lg shadow-[#ed143d]/30 flex items-center space-x-2 transition-all"
+            className="px-4 py-2.5 bg-primary hover:bg-secondary text-white rounded-xl text-sm font-semibold shadow-lg shadow-primary/30 flex items-center space-x-2 transition-all"
           >
             <UserPlus className="w-4 h-4" />
             <span>Import Evaluation</span>
@@ -367,7 +367,7 @@ function StudentDirectoryPage() {
             placeholder="Search SVU students by name, ID, email, or program..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-10 pr-4 py-2.5 bg-slate-900 border border-slate-800 rounded-xl text-sm text-slate-200 placeholder-slate-500 focus:outline-none focus:border-[#ed143d] focus:ring-1 focus:ring-[#ed143d] transition-all"
+            className="w-full pl-10 pr-4 py-2.5 bg-slate-900 border border-slate-800 rounded-xl text-sm text-slate-200 placeholder-slate-500 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all"
           />
         </div>
       </div>
@@ -383,7 +383,7 @@ function StudentDirectoryPage() {
       {/* Loading / Empty states */}
       {isLoading && students.length === 0 && (
         <div className="p-8 text-center text-slate-500 bg-slate-900/90 border border-slate-800 rounded-2xl">
-          <RefreshCw className="w-6 h-6 animate-spin mx-auto mb-2 text-[#ed143d]" />
+          <RefreshCw className="w-6 h-6 animate-spin mx-auto mb-2 text-primary" />
           <span>Loading SVU database records...</span>
         </div>
       )}
@@ -430,7 +430,7 @@ function StudentDirectoryPage() {
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <p className="font-semibold text-white truncate">{student.personalDetails?.name || 'Unnamed Student'}</p>
-                      <p className="text-xs font-mono font-bold text-[#ed143d] mt-0.5">
+                      <p className="text-xs font-mono font-bold text-primary mt-0.5">
                         {student.enrollmentID || student.applicationID || student._id}
                       </p>
                     </div>
@@ -477,7 +477,7 @@ function StudentDirectoryPage() {
                   <div className="grid grid-cols-2 gap-2">
                     <button
                       onClick={() => openEvaluationReport(student)}
-                      className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-[#ed143d]/10 border border-[#ed143d]/30 text-[#ed143d] text-xs font-semibold hover:bg-[#ed143d]/20 transition-colors"
+                      className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-primary/10 border border-primary/30 text-primary text-xs font-semibold hover:bg-primary/20 transition-colors"
                     >
                       <Award className="w-3.5 h-3.5" />
                       Eval Report
@@ -618,7 +618,7 @@ function StudentDirectoryPage() {
                       onClick={() => setCurrentPage(page)}
                       className={`min-w-9 h-9 rounded-lg border text-xs font-semibold transition-colors ${
                         currentPage === page
-                          ? 'bg-[#ed143d] border-[#ed143d] text-white'
+                          ? 'bg-primary border-primary text-white'
                           : 'border-slate-800 bg-slate-900 text-slate-400 hover:text-white'
                       }`}
                     >

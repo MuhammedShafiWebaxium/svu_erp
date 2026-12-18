@@ -1,3 +1,4 @@
+import UniversityLogo from './UniversityLogo'
 import { useEffect, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useNavigate } from '@tanstack/react-router'
@@ -77,10 +78,10 @@ function KpiCard({ title, value, sub, icon: Icon, change }: {
 }) {
   return (
     <div className="kpi-card group relative cursor-default overflow-hidden rounded-2xl border border-slate-800 bg-slate-900 p-6 shadow-xl">
-      <div className="kpi-glow pointer-events-none absolute -right-10 -top-10 h-32 w-32 rounded-full bg-[#ed143d] opacity-10 blur-2xl" />
+      <div className="kpi-glow pointer-events-none absolute -right-10 -top-10 h-32 w-32 rounded-full bg-primary opacity-10 blur-2xl" />
       <div className="flex items-center justify-between mb-4">
         <span className="text-slate-400 text-sm font-medium tracking-wide">{title}</span>
-        <div className="kpi-icon rounded-xl bg-slate-800/80 p-3 text-[#ed143d]">
+        <div className="kpi-icon rounded-xl bg-slate-800/80 p-3 text-primary">
           <Icon className="w-5 h-5" />
         </div>
       </div>
@@ -104,8 +105,8 @@ function KpiCard({ title, value, sub, icon: Icon, change }: {
 function ProfileField({ icon: Icon, label, value }: { icon: React.ElementType; label: string; value?: React.ReactNode }) {
   return (
     <div className="profile-field group rounded-xl border border-slate-800/80 bg-slate-950/35 p-4 transition-colors hover:border-slate-700 hover:bg-slate-950/55">
-      <div className="mb-3 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#ed143d]/15 bg-[#ed143d]/10">
-        <Icon className="h-4 w-4 text-[#ed143d]" />
+      <div className="mb-3 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-primary/15 bg-primary/10">
+        <Icon className="h-4 w-4 text-primary" />
       </div>
       <div className="min-w-0 flex-1">
         <p className="mb-1 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">{label}</p>
@@ -292,7 +293,7 @@ async function openChat(cardKey: string, subject: string, body: string, category
   }
 
   return (
-    <div className="h-screen overflow-hidden bg-slate-950 text-slate-100 font-sans selection:bg-[#ed143d] selection:text-white antialiased">
+    <div className="h-screen overflow-hidden bg-slate-950 text-slate-100 font-sans selection:bg-primary selection:text-white antialiased">
 
       {/* Mobile overlay */}
       {mobileOpen && (
@@ -307,16 +308,8 @@ async function openChat(cardKey: string, subject: string, body: string, category
 
         <div>
           {/* Logo — identical to staff */}
-          <div className="p-6 flex items-center space-x-3 border-b border-slate-800/80">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-[#ed143d] to-rose-500 flex items-center justify-center shadow-lg shadow-[#ed143d]/30">
-              <GraduationCap className="w-6 h-6 text-white" />
-            </div>
-            <div>
-              <h1 className="font-extrabold text-[14px] text-white tracking-wide flex items-center">
-                SVU <span className="ml-1 text-[10px] px-1.5 py-0.5 rounded bg-[#ed143d]/20 text-[#ed143d] border border-[#ed143d]/30 font-mono">Student</span>
-              </h1>
-              <p className="text-[11px] text-slate-400 font-medium">Swami Vivekanand University</p>
-            </div>
+          <div className="border-b border-slate-800/80 p-4">
+            <UniversityLogo full />
           </div>
 
           {/* Nav groups */}
@@ -358,7 +351,7 @@ async function openChat(cardKey: string, subject: string, body: string, category
                         {active && (
                           <motion.div
                             layoutId="studentActiveTab"
-                            className="absolute inset-0 bg-linear-to-r from-[#ed143d] to-rose-600 rounded-xl shadow-lg shadow-[#ed143d]/30"
+                            className="absolute inset-0 bg-primary rounded-xl shadow-lg shadow-primary/30"
                             transition={{ type: 'spring', stiffness: 400, damping: 30 }}
                           />
                         )}
@@ -386,7 +379,7 @@ async function openChat(cardKey: string, subject: string, body: string, category
         <div className="p-4 border-t border-slate-800/80 m-3 rounded-2xl bg-slate-950/50 space-y-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-3 min-w-0">
-              <div className="w-9 h-9 rounded-full bg-gradient-to-br from-[#ed143d] to-rose-700 flex items-center justify-center font-bold text-white text-xs shadow-md shrink-0">
+              <div className="w-9 h-9 rounded-full bg-gradient-to-br from-primary to-secondary flex items-center justify-center font-bold text-white text-xs shadow-md shrink-0">
                 {initials}
               </div>
               <div className="min-w-0">
@@ -398,7 +391,7 @@ async function openChat(cardKey: string, subject: string, body: string, category
               onClick={onSignOut}
               aria-label="Sign out"
               title="Sign out"
-              className="rounded-lg p-2 text-slate-400 transition-colors hover:bg-[#ed143d]/10 hover:text-[#ed143d] shrink-0"
+              className="rounded-lg p-2 text-slate-400 transition-colors hover:bg-primary/10 hover:text-primary shrink-0"
             >
               <LogOut className="h-4 w-4" />
             </button>
@@ -429,7 +422,7 @@ async function openChat(cardKey: string, subject: string, body: string, category
 
             {/* Breadcrumb */}
             <div className="flex items-center space-x-2 text-sm text-slate-500">
-              <GraduationCap className="w-4 h-4 text-[#ed143d]" />
+              <GraduationCap className="w-4 h-4 text-primary" />
               <span className="hidden sm:inline">Student Portal</span>
               <ChevronRight className="w-3 h-3 hidden sm:inline" />
               <span className="font-semibold text-white">
@@ -442,7 +435,7 @@ async function openChat(cardKey: string, subject: string, body: string, category
             {/* Batch badge */}
             {student.admissionBatch && (
               <div className="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-xs text-slate-400">
-                <Calendar className="w-3.5 h-3.5 text-[#ed143d]" />
+                <Calendar className="w-3.5 h-3.5 text-primary" />
                 <span>Batch <strong className="text-white">{student.admissionBatch}</strong></span>
               </div>
             )}
@@ -464,7 +457,7 @@ async function openChat(cardKey: string, subject: string, body: string, category
             />
 
             {/* Avatar */}
-            <div className="w-9 h-9 rounded-full bg-gradient-to-br from-[#ed143d] to-rose-700 flex items-center justify-center font-bold text-white text-xs shadow-md shrink-0">
+            <div className="w-9 h-9 rounded-full bg-gradient-to-br from-primary to-secondary flex items-center justify-center font-bold text-white text-xs shadow-md shrink-0">
               {initials}
             </div>
           </div>
@@ -497,7 +490,7 @@ async function openChat(cardKey: string, subject: string, body: string, category
                     <span className="h-1.5 w-1.5 rounded-full bg-slate-400" />
                     {student.studyMode || 'Credit Transfer'}
                   </span>
-                  <span className="rounded-full border border-[#ed143d]/30 bg-[#ed143d]/10 px-3 py-1 text-xs font-semibold text-[#ed143d]">
+                  <span className="rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
                     {ev.evaluationStatus || 'Pending Evaluation'}
                   </span>
                 </div>
@@ -550,10 +543,10 @@ async function openChat(cardKey: string, subject: string, body: string, category
 
                 {/* Student overview card */}
                 <div className="relative overflow-hidden rounded-3xl border border-slate-800 bg-slate-900/80 shadow-xl backdrop-blur-xl lg:col-span-2">
-                  <div className="pointer-events-none absolute -right-20 -top-20 h-56 w-56 rounded-full bg-[#ed143d]/5 blur-3xl" />
+                  <div className="pointer-events-none absolute -right-20 -top-20 h-56 w-56 rounded-full bg-primary/5 blur-3xl" />
                   <div className="relative flex flex-col gap-3 border-b border-slate-800 p-6 sm:flex-row sm:items-center sm:justify-between">
                     <div className="flex items-center gap-3">
-                      <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-[#ed143d]/20 bg-[#ed143d]/10"><BookOpen className="h-5 w-5 text-[#ed143d]" /></div>
+                      <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-primary/20 bg-primary/10"><BookOpen className="h-5 w-5 text-primary" /></div>
                       <div><h3 className="text-lg font-bold text-white">Academic Profile</h3><p className="mt-0.5 text-xs text-slate-400">Current academic standing and university mapping details</p></div>
                     </div>
                     <div className="flex items-center gap-2">
@@ -567,7 +560,7 @@ async function openChat(cardKey: string, subject: string, body: string, category
 
                   <div className="relative grid grid-cols-1 gap-3 p-5 sm:grid-cols-2">
                         {[
-                          { label: 'Enrollment ID', icon: User, value: <span className="font-mono text-[#ed143d] font-bold">{sid}</span> },
+                          { label: 'Enrollment ID', icon: User, value: <span className="font-mono text-primary font-bold">{sid}</span> },
                           { label: 'Programme', icon: GraduationCap, value: program },
                           { label: 'Branch', icon: Layers, value: branch || '—' },
                           { label: 'Parent University', icon: Building2, value: a.parentUniversity || '—' },
@@ -580,7 +573,7 @@ async function openChat(cardKey: string, subject: string, body: string, category
                           },
                         ].map(({ label, icon: Icon, value }) => (
                           <div key={label} className="group flex min-w-0 items-start gap-3 rounded-xl border border-slate-800/80 bg-slate-950/50 p-4 transition-all hover:-translate-y-0.5 hover:border-slate-700 hover:shadow-lg">
-                            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-800 text-slate-500 transition-colors group-hover:bg-[#ed143d]/10 group-hover:text-[#ed143d]"><Icon className="h-4 w-4" /></div>
+                            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-800 text-slate-500 transition-colors group-hover:bg-primary/10 group-hover:text-primary"><Icon className="h-4 w-4" /></div>
                             <div className="min-w-0"><p className="mb-1 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">{label}</p><div className="break-words text-sm font-semibold leading-5 text-slate-200">{value}</div></div>
                           </div>
                         ))}
@@ -591,7 +584,7 @@ async function openChat(cardKey: string, subject: string, body: string, category
                 <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-6 shadow-xl backdrop-blur-xl flex flex-col justify-between">
                   <div>
                     <h3 className="text-lg font-bold text-white mb-1 flex items-center space-x-2">
-                      <Layers className="w-5 h-5 text-[#ed143d]" />
+                      <Layers className="w-5 h-5 text-primary" />
                       <span>Credit Summary</span>
                     </h3>
                     <p className="text-xs text-slate-400 mb-6">Your academic credit transfer progress</p>
@@ -658,7 +651,7 @@ async function openChat(cardKey: string, subject: string, body: string, category
                     href="/report"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#ed143d] hover:bg-rose-700 text-white text-xs font-semibold shadow-lg shadow-[#ed143d]/30 transition-all"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-primary hover:bg-secondary text-white text-xs font-semibold shadow-lg shadow-primary/30 transition-all"
                   >
                     <ExternalLink className="w-3.5 h-3.5" />
                     Credit Evaluation Report
@@ -669,7 +662,7 @@ async function openChat(cardKey: string, subject: string, body: string, category
               {/* Stats strip */}
               <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
                 {[
-                  { label: 'Total Subjects',      value: evalSubs.length,                                              icon: BookOpen,  color: 'text-[#ed143d]',    glow: 'bg-[#ed143d]',    note: 'Subjects evaluated' },
+                  { label: 'Total Subjects',      value: evalSubs.length,                                              icon: BookOpen,  color: 'text-primary',    glow: 'bg-primary',    note: 'Subjects evaluated' },
                   { label: 'Total Credits',        value: evalCr,                                                       icon: Award,     color: 'text-emerald-400',  glow: 'bg-emerald-500',  note: 'Credits mapped at SVU' },
                   { label: 'Equalized Credits',    value: equalizedCr,                                                  icon: TrendingUp, color: 'text-blue-400',    glow: 'bg-blue-500',     note: 'Credits fully equalized' },
                   { label: 'Equalized Subjects',   value: evalSubs.filter(s => s.equalized === 'equalized').length,     icon: CheckCircle2, color: 'text-violet-400', glow: 'bg-violet-500',  note: 'Subjects fully equalized' },
@@ -688,7 +681,7 @@ async function openChat(cardKey: string, subject: string, body: string, category
               <div className="overflow-hidden rounded-3xl border border-slate-800 bg-slate-900/80 shadow-xl backdrop-blur-xl">
                 <div className="flex items-center justify-between border-b border-slate-800 p-6">
                   <h3 className="text-xl font-bold text-white flex items-center space-x-2">
-                    <Award className="w-5 h-5 text-[#ed143d]" />
+                    <Award className="w-5 h-5 text-primary" />
                     <span>Subject Mapping & Equalization</span>
                   </h3>
                   <span className="text-xs text-slate-400">{evalSubs.length} subjects</span>
@@ -785,7 +778,7 @@ async function openChat(cardKey: string, subject: string, body: string, category
 
               <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
                 {[
-                  { label: 'Total Subjects',    value: evalSubs.length,    icon: BookOpen,  color: 'text-[#ed143d]',  glow: 'bg-[#ed143d]',   note: 'Subjects evaluated' },
+                  { label: 'Total Subjects',    value: evalSubs.length,    icon: BookOpen,  color: 'text-primary',  glow: 'bg-primary',   note: 'Subjects evaluated' },
                   { label: 'Total Credits',     value: evalCr,             icon: Award,     color: 'text-emerald-400', glow: 'bg-emerald-500', note: 'Credits mapped at SVU' },
                   { label: 'Reappear Subjects', value: reappearSubs.length, icon: Activity,  color: 'text-orange-400', glow: 'bg-orange-500',  note: 'Awaiting examination' },
                   { label: 'Reappear Credits',  value: reappearCr,          icon: BarChart3, color: 'text-amber-400',  glow: 'bg-amber-500',   note: 'Credits pending reappear' },
@@ -803,7 +796,7 @@ async function openChat(cardKey: string, subject: string, body: string, category
               <div className="overflow-hidden rounded-3xl border border-slate-800 bg-slate-900/80 shadow-xl backdrop-blur-xl">
                 <div className="flex items-center justify-between border-b border-slate-800 p-6">
                   <h3 className="text-xl font-bold text-white flex items-center space-x-2">
-                    <FileText className="w-5 h-5 text-[#ed143d]" />
+                    <FileText className="w-5 h-5 text-primary" />
                     <span>Transfer Subjects — {a.parentUniversity || 'Parent University'}</span>
                   </h3>
                   <span className="text-xs text-slate-400">{prevSubs.length} subjects · {prevCr} credits</span>
@@ -928,7 +921,7 @@ async function openChat(cardKey: string, subject: string, body: string, category
               {/* Stats strip */}
               <div className="grid grid-cols-3 gap-4">
                 {[
-                  { label: 'Total Subjects', value: reappearSubs.length,                                                    icon: BookOpen,  color: 'text-[#ed143d]',   glow: 'bg-[#ed143d]',   note: 'Currently enrolled' },
+                  { label: 'Total Subjects', value: reappearSubs.length,                                                    icon: BookOpen,  color: 'text-primary',   glow: 'bg-primary',   note: 'Currently enrolled' },
                   { label: 'Total Credits',  value: reappearCr,                                                             icon: Award,     color: 'text-emerald-400', glow: 'bg-emerald-500', note: 'Credits enrolled' },
                   { label: 'Semesters',      value: [...new Set(reappearSubs.map(s => s.semester).filter(Boolean))].length, icon: Layers,    color: 'text-blue-400',    glow: 'bg-blue-500',    note: 'Across semesters' },
                 ].map(({ label, value, icon: Icon, color, glow, note }) => (
@@ -967,8 +960,8 @@ async function openChat(cardKey: string, subject: string, body: string, category
                       {/* Semester header */}
                       <div className="flex items-center justify-between border-b border-slate-800 px-6 py-4">
                         <div className="flex items-center gap-3">
-                          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#ed143d]/10 border border-[#ed143d]/20">
-                            <span className="text-sm font-black text-[#ed143d]">{Number(sem) || '?'}</span>
+                          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 border border-primary/20">
+                            <span className="text-sm font-black text-primary">{Number(sem) || '?'}</span>
                           </div>
                           <div>
                             <h3 className="text-sm font-bold text-white">{Number(sem) ? `Semester ${sem}` : 'Unassigned'}</h3>
@@ -996,7 +989,7 @@ async function openChat(cardKey: string, subject: string, body: string, category
                               <div className="p-4 pt-4.5">
                                 {/* Top row: code + type badge */}
                                 <div className="flex items-start justify-between gap-2 mb-2.5">
-                                  <span className="text-[11px] font-mono font-bold px-2 py-0.5 rounded bg-[#ed143d]/10 text-[#ed143d] border border-[#ed143d]/20 shrink-0">
+                                  <span className="text-[11px] font-mono font-bold px-2 py-0.5 rounded bg-primary/10 text-primary border border-primary/20 shrink-0">
                                     {sub.subjectCode || 'N/A'}
                                   </span>
                                   <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border capitalize shrink-0 ${type.badge}`}>
@@ -1063,7 +1056,7 @@ async function openChat(cardKey: string, subject: string, body: string, category
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
                 {[
                   { label: 'Total Subjects', value: assignmentSubs.length,                                                    color: 'text-white' },
-                  { label: 'Total Credits',  value: assignmentSubs.reduce((s, x) => s + (Number(x.credits) || 0), 0),         color: 'text-[#ed143d]' },
+                  { label: 'Total Credits',  value: assignmentSubs.reduce((s, x) => s + (Number(x.credits) || 0), 0),         color: 'text-primary' },
                   { label: 'Semesters',      value: [...new Set(assignmentSubs.map(s => s.semester).filter(Boolean))].length,  color: 'text-blue-400' },
                 ].map(c => (
                   <div key={c.label} className="rounded-2xl border border-slate-800 bg-slate-900 p-5 text-center shadow-xl">
@@ -1091,8 +1084,8 @@ async function openChat(cardKey: string, subject: string, body: string, category
                     <div key={sem} className="overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/80 shadow-xl">
                       <div className="flex items-center justify-between border-b border-slate-800 px-6 py-4">
                         <div className="flex items-center gap-3">
-                          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#ed143d]/10 border border-[#ed143d]/20">
-                            <span className="text-sm font-black text-[#ed143d]">{Number(sem) || '?'}</span>
+                          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 border border-primary/20">
+                            <span className="text-sm font-black text-primary">{Number(sem) || '?'}</span>
                           </div>
                           <div>
                             <h3 className="text-sm font-bold text-white">{Number(sem) ? `Semester ${sem}` : 'Unassigned'}</h3>
@@ -1120,7 +1113,7 @@ async function openChat(cardKey: string, subject: string, body: string, category
                             <div key={i} className="relative rounded-xl border-2 border-slate-800 bg-slate-900 overflow-hidden hover:border-slate-700 hover:bg-slate-800/50 transition-all flex flex-col">
                               <div className="p-4 pt-4.5 flex flex-col flex-1">
                                 <div className="flex items-start justify-between gap-2 mb-2.5">
-                                  <span className="text-[11px] font-mono font-bold px-2 py-0.5 rounded bg-[#ed143d]/10 text-[#ed143d] border border-[#ed143d]/20 shrink-0">
+                                  <span className="text-[11px] font-mono font-bold px-2 py-0.5 rounded bg-primary/10 text-primary border border-primary/20 shrink-0">
                                     {sub.subjectCode || 'N/A'}
                                   </span>
                                   <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border capitalize shrink-0 ${type.badge}`}>
@@ -1160,7 +1153,7 @@ async function openChat(cardKey: string, subject: string, body: string, category
                                     'assignment',
                                   )}
                                   disabled={isCreating}
-                                  className="mt-3 w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-slate-800 hover:bg-[#ed143d]/10 hover:border-[#ed143d]/30 border border-slate-700 text-slate-300 hover:text-[#ed143d] text-xs font-semibold transition-all disabled:opacity-60 disabled:cursor-not-allowed"
+                                  className="mt-3 w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-slate-800 hover:bg-primary/10 hover:border-primary/30 border border-slate-700 text-slate-300 hover:text-primary text-xs font-semibold transition-all disabled:opacity-60 disabled:cursor-not-allowed"
                                 >
                                   {isCreating ? <><Loader2 className="w-3.5 h-3.5 animate-spin" /> Opening…</> : <><MessageSquare className="w-3.5 h-3.5" /> Chat</>}
                                 </button>
@@ -1194,7 +1187,7 @@ async function openChat(cardKey: string, subject: string, body: string, category
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
                 {[
                   { label: 'Total Projects', value: projectSubs.length,                                                    color: 'text-white' },
-                  { label: 'Total Credits',  value: projectSubs.reduce((s, x) => s + (Number(x.credits) || 0), 0),         color: 'text-[#ed143d]' },
+                  { label: 'Total Credits',  value: projectSubs.reduce((s, x) => s + (Number(x.credits) || 0), 0),         color: 'text-primary' },
                   { label: 'Semesters',      value: [...new Set(projectSubs.map(s => s.semester).filter(Boolean))].length,  color: 'text-blue-400' },
                 ].map(c => (
                   <div key={c.label} className="rounded-2xl border border-slate-800 bg-slate-900 p-5 text-center shadow-xl">
@@ -1222,8 +1215,8 @@ async function openChat(cardKey: string, subject: string, body: string, category
                     <div key={sem} className="overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/80 shadow-xl">
                       <div className="flex items-center justify-between border-b border-slate-800 px-6 py-4">
                         <div className="flex items-center gap-3">
-                          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#ed143d]/10 border border-[#ed143d]/20">
-                            <span className="text-sm font-black text-[#ed143d]">{Number(sem) || '?'}</span>
+                          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 border border-primary/20">
+                            <span className="text-sm font-black text-primary">{Number(sem) || '?'}</span>
                           </div>
                           <div>
                             <h3 className="text-sm font-bold text-white">{Number(sem) ? `Semester ${sem}` : 'Unassigned'}</h3>
@@ -1252,7 +1245,7 @@ async function openChat(cardKey: string, subject: string, body: string, category
                               <div className="p-4 pt-4.5 flex flex-col flex-1">
                                 <div className="flex items-start justify-between gap-2 mb-2.5">
                                   {sub.subjectCode && (
-                                    <span className="text-[11px] font-mono font-bold px-2 py-0.5 rounded bg-[#ed143d]/10 text-[#ed143d] border border-[#ed143d]/20 shrink-0">
+                                    <span className="text-[11px] font-mono font-bold px-2 py-0.5 rounded bg-primary/10 text-primary border border-primary/20 shrink-0">
                                       {sub.subjectCode}
                                     </span>
                                   )}
@@ -1290,7 +1283,7 @@ async function openChat(cardKey: string, subject: string, body: string, category
                                     'project',
                                   )}
                                   disabled={isCreating}
-                                  className="mt-3 w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-slate-800 hover:bg-[#ed143d]/10 hover:border-[#ed143d]/30 border border-slate-700 text-slate-300 hover:text-[#ed143d] text-xs font-semibold transition-all disabled:opacity-60 disabled:cursor-not-allowed"
+                                  className="mt-3 w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-slate-800 hover:bg-primary/10 hover:border-primary/30 border border-slate-700 text-slate-300 hover:text-primary text-xs font-semibold transition-all disabled:opacity-60 disabled:cursor-not-allowed"
                                 >
                                   {isCreating ? <><Loader2 className="w-3.5 h-3.5 animate-spin" /> Opening…</> : <><MessageSquare className="w-3.5 h-3.5" /> Chat</>}
                                 </button>
@@ -1324,7 +1317,7 @@ async function openChat(cardKey: string, subject: string, body: string, category
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
                 {[
                   { label: 'Total Subjects', value: internshipSubs.length,                                                       color: 'text-white' },
-                  { label: 'Total Credits',  value: internshipSubs.reduce((s, x) => s + (Number(x.credits) || 0), 0),            color: 'text-[#ed143d]' },
+                  { label: 'Total Credits',  value: internshipSubs.reduce((s, x) => s + (Number(x.credits) || 0), 0),            color: 'text-primary' },
                   { label: 'Semesters',      value: [...new Set(internshipSubs.map(s => s.semester).filter(Boolean))].length,     color: 'text-blue-400' },
                 ].map(c => (
                   <div key={c.label} className="rounded-2xl border border-slate-800 bg-slate-900 p-5 text-center shadow-xl">
@@ -1375,7 +1368,7 @@ async function openChat(cardKey: string, subject: string, body: string, category
                               <div className="p-4 pt-4.5 flex flex-col flex-1">
                                 <div className="flex items-start justify-between gap-2 mb-2.5">
                                   {sub.subjectCode && (
-                                    <span className="text-[11px] font-mono font-bold px-2 py-0.5 rounded bg-[#ed143d]/10 text-[#ed143d] border border-[#ed143d]/20 shrink-0">
+                                    <span className="text-[11px] font-mono font-bold px-2 py-0.5 rounded bg-primary/10 text-primary border border-primary/20 shrink-0">
                                       {sub.subjectCode}
                                     </span>
                                   )}
@@ -1463,18 +1456,18 @@ async function openChat(cardKey: string, subject: string, body: string, category
               className="student-profile mx-auto max-w-[1500px] space-y-7"
             >
               {/* ── Hero banner ── */}
-              <div className="profile-hero relative overflow-hidden rounded-3xl border border-slate-800 bg-gradient-to-br from-slate-900 via-slate-900 to-rose-950/30 shadow-2xl shadow-black/20">
+              <div className="profile-hero relative overflow-hidden rounded-3xl border border-slate-800 bg-gradient-to-br from-slate-900 via-slate-900 to-secondary/30 shadow-2xl shadow-black/20">
                 {/* Background glows */}
-                <div className="pointer-events-none absolute -right-24 -top-24 w-80 h-80 rounded-full bg-[#ed143d]/10 blur-3xl" />
+                <div className="pointer-events-none absolute -right-24 -top-24 w-80 h-80 rounded-full bg-primary/10 blur-3xl" />
                 <div className="pointer-events-none absolute -left-12 bottom-0 w-52 h-52 rounded-full bg-rose-900/10 blur-3xl" />
 
-                <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[#ed143d] via-rose-400 to-transparent" />
+                <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-primary via-secondary to-transparent" />
                 <div className="relative p-6 sm:p-8 lg:p-10">
                   <div className="flex flex-col gap-7 sm:flex-row sm:items-center">
                     {/* Avatar */}
                     <div className="relative shrink-0">
-                      <div className="absolute inset-0 rounded-3xl bg-[#ed143d]/40 blur-xl scale-110 pointer-events-none" />
-                      <div className="relative flex h-28 w-28 select-none items-center justify-center rounded-[2rem] border border-white/10 bg-gradient-to-br from-[#ed143d] to-rose-800 text-4xl font-black text-white shadow-2xl shadow-[#ed143d]/30">
+                      <div className="absolute inset-0 rounded-3xl bg-primary/40 blur-xl scale-110 pointer-events-none" />
+                      <div className="relative flex h-28 w-28 select-none items-center justify-center rounded-[2rem] border border-white/10 bg-gradient-to-br from-primary to-secondary text-4xl font-black text-white shadow-2xl shadow-primary/30">
                         {initials}
                       </div>
                       {student.isProfileVerified && (
@@ -1487,7 +1480,7 @@ async function openChat(cardKey: string, subject: string, body: string, category
                     {/* Name & chips */}
                     <div className="flex-1 min-w-0">
                       <div className="flex flex-wrap items-center gap-2 mb-2">
-                        <span className="text-xs font-mono px-2 py-0.5 rounded bg-slate-800 text-[#ed143d] border border-slate-700 tracking-wider">
+                        <span className="text-xs font-mono px-2 py-0.5 rounded bg-slate-800 text-primary border border-slate-700 tracking-wider">
                           {sid}
                         </span>
                         {student.isProfileVerified
@@ -1535,7 +1528,7 @@ async function openChat(cardKey: string, subject: string, body: string, category
                   {/* Personal details */}
                   <div className="profile-panel overflow-hidden rounded-3xl border border-slate-800 bg-slate-900/80 shadow-xl">
                     <div className="flex items-center gap-3 border-b border-slate-800 px-6 py-5">
-                      <div className="rounded-lg bg-[#ed143d]/10 p-2"><User className="h-4 w-4 text-[#ed143d]" /></div>
+                      <div className="rounded-lg bg-primary/10 p-2"><User className="h-4 w-4 text-primary" /></div>
                       <div><p className="text-sm font-bold text-white">Personal Details</p><p className="mt-0.5 text-xs text-slate-500">Your personal and family information</p></div>
                     </div>
                     <div className="grid grid-cols-1 gap-3 p-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -1560,7 +1553,7 @@ async function openChat(cardKey: string, subject: string, body: string, category
                   {/* Contact */}
                   <div className="profile-panel overflow-hidden rounded-3xl border border-slate-800 bg-slate-900/80 shadow-xl">
                     <div className="flex items-center gap-3 border-b border-slate-800 px-6 py-5">
-                      <div className="rounded-lg bg-[#ed143d]/10 p-2"><Phone className="h-4 w-4 text-[#ed143d]" /></div>
+                      <div className="rounded-lg bg-primary/10 p-2"><Phone className="h-4 w-4 text-primary" /></div>
                       <div><p className="text-sm font-bold text-white">Contact Information</p><p className="mt-0.5 text-xs text-slate-500">Ways the university can reach you</p></div>
                     </div>
                     <div className="grid grid-cols-1 gap-3 p-5 md:grid-cols-3">
@@ -1573,7 +1566,7 @@ async function openChat(cardKey: string, subject: string, body: string, category
                   {/* Address */}
                   <div className="profile-panel overflow-hidden rounded-3xl border border-slate-800 bg-slate-900/80 shadow-xl">
                     <div className="flex items-center gap-3 border-b border-slate-800 px-6 py-5">
-                      <div className="rounded-lg bg-[#ed143d]/10 p-2"><MapPin className="h-4 w-4 text-[#ed143d]" /></div>
+                      <div className="rounded-lg bg-primary/10 p-2"><MapPin className="h-4 w-4 text-primary" /></div>
                       <div><p className="text-sm font-bold text-white">Address</p><p className="mt-0.5 text-xs text-slate-500">Permanent residential details</p></div>
                     </div>
                     <div className="grid grid-cols-1 gap-3 p-5 sm:grid-cols-3">
@@ -1598,7 +1591,7 @@ async function openChat(cardKey: string, subject: string, body: string, category
                   {/* Student ID card visual */}
                   <div className={`student-id-card overflow-hidden rounded-3xl border shadow-2xl ${theme === 'light' ? 'bg-white border-slate-200' : 'bg-gradient-to-br from-slate-800 to-slate-900 border-slate-700'}`}>
                     {/* Card header stripe */}
-                    <div className="student-id-card-header relative flex items-center justify-between overflow-hidden bg-gradient-to-r from-[#ed143d] to-rose-600 px-5 py-3.5">
+                    <div className="student-id-card-header relative flex items-center justify-between overflow-hidden bg-gradient-to-r from-primary to-secondary px-5 py-3.5">
                       <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-white/10 to-transparent" />
                       <div className="relative flex items-center gap-2">
                         <GraduationCap className="w-5 h-5 text-white" />
@@ -1611,7 +1604,7 @@ async function openChat(cardKey: string, subject: string, body: string, category
                     <div className="p-5 space-y-4">
                       {/* Avatar + name */}
                       <div className="flex items-start gap-3.5">
-                        <div className="student-id-avatar flex h-14 w-14 shrink-0 items-center justify-center rounded-xl border border-[#ed143d]/25 bg-gradient-to-br from-[#ed143d]/20 to-rose-900/30 text-2xl font-black text-[#ed143d] shadow-inner">
+                        <div className="student-id-avatar flex h-14 w-14 shrink-0 items-center justify-center rounded-xl border border-primary/25 bg-gradient-to-br from-primary/20 to-secondary/30 text-2xl font-black text-primary shadow-inner">
                           {initials}
                         </div>
                         <div className="min-w-0">
@@ -1631,7 +1624,7 @@ async function openChat(cardKey: string, subject: string, body: string, category
                         ].map(({ key, val, mono, accent, green }) => (
                           <div key={key} className={`flex items-center justify-between border-b pb-2 last:border-0 last:pb-0 ${theme === 'light' ? 'border-slate-100' : 'border-slate-800/60'}`}>
                             <span className={theme === 'light' ? 'text-slate-400' : 'text-slate-500'}>{key}</span>
-                            <span className={`font-semibold ${mono ? 'font-mono' : ''} ${accent ? 'text-[#ed143d]' : green ? 'text-emerald-500' : theme === 'light' ? 'text-slate-800' : 'text-slate-200'}`}>{val}</span>
+                            <span className={`font-semibold ${mono ? 'font-mono' : ''} ${accent ? 'text-primary' : green ? 'text-emerald-500' : theme === 'light' ? 'text-slate-800' : 'text-slate-200'}`}>{val}</span>
                           </div>
                         ))}
                       </div>
@@ -1659,7 +1652,7 @@ async function openChat(cardKey: string, subject: string, body: string, category
                   {/* Academic snapshot */}
                   <div className="profile-panel overflow-hidden rounded-3xl border border-slate-800 bg-slate-900/80 shadow-xl">
                     <div className="flex items-center gap-2 px-5 py-4 border-b border-slate-800">
-                      <BookOpen className="w-4 h-4 text-[#ed143d]" />
+                      <BookOpen className="w-4 h-4 text-primary" />
                       <span className="text-sm font-bold text-white">Academic Snapshot</span>
                     </div>
                     <div className="px-5 py-3">
@@ -1701,7 +1694,7 @@ async function openChat(cardKey: string, subject: string, body: string, category
         <footer className="border-t border-slate-800 bg-slate-950/60 px-6 py-4">
           <div className="flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-slate-600">
             <div className="flex items-center gap-2">
-              <GraduationCap className="w-3.5 h-3.5 text-[#ed143d]" />
+              <GraduationCap className="w-3.5 h-3.5 text-primary" />
               <span>Swami Vivekanand University (SVU) — Student Academic Portal</span>
             </div>
             <div className="flex items-center gap-4">

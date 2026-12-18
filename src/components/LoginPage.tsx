@@ -1,6 +1,7 @@
+import UniversityLogo from './UniversityLogo'
 import { useState } from 'react';
 import { useNavigate } from '@tanstack/react-router';
-import { ArrowRight, CalendarDays, GraduationCap, Phone, AlertCircle, BookOpen, Award, Users } from 'lucide-react';
+import { ArrowRight, CalendarDays, Phone, AlertCircle, BookOpen, Award, Users } from 'lucide-react';
 
 export default function LoginPage() {
   const navigate = useNavigate();
@@ -37,14 +38,14 @@ export default function LoginPage() {
   return (
     <main className="relative min-h-screen overflow-hidden flex items-center justify-center p-4 sm:p-6">
       {/* Background image */}
-      <img src="/image/svu.jpg" alt="" className="absolute inset-0 w-full h-full object-cover" />
+      <img src="/image/svu.png" alt="" className="absolute inset-0 w-full h-full object-cover" />
       <div className="absolute inset-0 bg-slate-950/65 backdrop-blur-[2px]" />
 
       {/* Two-panel card */}
       <div className="relative z-10 w-full max-w-3xl rounded-3xl overflow-hidden border border-slate-200 shadow-2xl shadow-slate-900/40 flex flex-col sm:flex-row">
 
         {/* Left panel — branding */}
-        <div className="relative sm:w-65 shrink-0 bg-linear-to-br from-[#ed143d] via-rose-700 to-rose-900 p-8 flex flex-col justify-between overflow-hidden">
+        <div className="relative sm:w-65 shrink-0 bg-linear-to-br from-primary to-secondary p-8 flex flex-col justify-between overflow-hidden">
           {/* Decorative circles */}
           <div className="pointer-events-none absolute -top-14 -right-14 h-44 w-44 rounded-full bg-white/10" />
           <div className="pointer-events-none absolute -bottom-16 -left-8 h-52 w-52 rounded-full bg-black/15" />
@@ -52,9 +53,7 @@ export default function LoginPage() {
 
           {/* Top branding */}
           <div className="relative">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/20 backdrop-blur-sm mb-5">
-              <GraduationCap className="h-7 w-7 text-white" />
-            </div>
+            <UniversityLogo className="mb-5 w-12" />
             <h1 className="text-xl font-black text-white leading-snug">
               Swami Vivekanand<br />University
             </h1>
@@ -88,7 +87,7 @@ export default function LoginPage() {
         {/* Right panel — form */}
         <div className="flex-1 bg-white p-8 space-y-6">
           <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#ed143d]/30 bg-[#ed143d]/10 px-3 py-1 text-[11px] font-bold text-[#ed143d]">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-[11px] font-bold text-primary">
               Student Sign In
             </span>
             <h2 className="mt-3 text-2xl font-extrabold tracking-tight text-slate-900">Welcome back</h2>
@@ -118,7 +117,7 @@ export default function LoginPage() {
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   placeholder="e.g. 9876543210"
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-4 text-sm text-slate-900 placeholder-slate-400 outline-none transition focus:border-[#ed143d] focus:ring-2 focus:ring-[#ed143d]/20 focus:bg-white"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-4 text-sm text-slate-900 placeholder-slate-400 outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20 focus:bg-white"
                 />
               </div>
             </div>
@@ -136,7 +135,7 @@ export default function LoginPage() {
                   value={dob}
                   onChange={(e) => setDob(e.target.value)}
                   placeholder="e.g. 18092002 (DDMMYYYY)"
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-4 text-sm text-slate-900 placeholder-slate-400 outline-none transition focus:border-[#ed143d] focus:ring-2 focus:ring-[#ed143d]/20 focus:bg-white"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-4 text-sm text-slate-900 placeholder-slate-400 outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20 focus:bg-white"
                 />
               </div>
             </div>
@@ -144,7 +143,7 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={isLoading}
-              className="group flex w-full items-center justify-center gap-2 rounded-xl bg-[#ed143d] px-4 py-3 text-sm font-bold text-white shadow-lg shadow-[#ed143d]/25 transition-colors hover:bg-rose-700 disabled:opacity-50"
+              className="group flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-bold text-white shadow-lg shadow-primary/25 transition-colors hover:bg-secondary disabled:opacity-50"
             >
               <span>{isLoading ? 'Verifying account...' : 'Sign in to SVU'}</span>
               <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1 pointer-events-none" />

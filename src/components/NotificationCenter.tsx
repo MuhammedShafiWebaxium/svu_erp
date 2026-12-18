@@ -31,7 +31,7 @@ const kindIcon: Record<string, React.ElementType> = {
 }
 
 const kindColor: Record<string, string> = {
-  ticket_opened: 'text-[#ed143d] bg-[#ed143d]/10',
+  ticket_opened: 'text-primary bg-primary/10',
   ticket_replied: 'text-blue-400 bg-blue-400/10',
   ticket_status_changed: 'text-amber-400 bg-amber-400/10',
   ticket_resolved: 'text-emerald-400 bg-emerald-400/10',
@@ -144,9 +144,9 @@ export default function NotificationCenter({ studentId, recipientType = 'STUDENT
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 16, scale: 0.95 }}
             transition={{ type: 'spring', stiffness: 400, damping: 30 }}
-            className="fixed bottom-6 right-6 z-9999 flex items-center gap-3 rounded-2xl border border-[#ed143d]/30 bg-slate-900 px-5 py-3.5 shadow-2xl shadow-slate-950/60"
+            className="fixed bottom-6 right-6 z-9999 flex items-center gap-3 rounded-2xl border border-primary/30 bg-slate-900 px-5 py-3.5 shadow-2xl shadow-slate-950/60"
           >
-            <LifeBuoy className="w-5 h-5 text-[#ed143d] shrink-0" />
+            <LifeBuoy className="w-5 h-5 text-primary shrink-0" />
             <span className="text-sm font-semibold text-white">{toast}</span>
             <button onClick={() => setToast(null)} className="ml-2 text-slate-500 hover:text-white transition-colors">
               <X className="w-4 h-4" />
@@ -156,12 +156,12 @@ export default function NotificationCenter({ studentId, recipientType = 'STUDENT
       </AnimatePresence>
       <button
         onClick={() => setOpen(v => !v)}
-        className={`relative rounded-xl border p-2.5 transition-all ${open ? 'border-[#ed143d]/40 bg-[#ed143d]/10 text-[#ed143d]' : 'border-slate-800 bg-slate-900 text-slate-400 hover:border-slate-700 hover:text-white'}`}
+        className={`relative rounded-xl border p-2.5 transition-all ${open ? 'border-primary/40 bg-primary/10 text-primary' : 'border-slate-800 bg-slate-900 text-slate-400 hover:border-slate-700 hover:text-white'}`}
         aria-label="Notifications"
       >
         <Bell className="w-5 h-5" />
         {unread > 0 && (
-          <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] rounded-full bg-[#ed143d] text-white text-[10px] font-bold flex items-center justify-center px-1 ring-2 ring-slate-950">
+          <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] rounded-full bg-primary text-white text-[10px] font-bold flex items-center justify-center px-1 ring-2 ring-slate-950">
             {unread > 99 ? '99+' : unread}
           </span>
         )}
@@ -177,13 +177,13 @@ export default function NotificationCenter({ studentId, recipientType = 'STUDENT
             className="notification-panel absolute right-0 top-14 z-50 flex max-h-[640px] w-[min(440px,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-slate-800 bg-slate-900 shadow-2xl shadow-slate-950/60"
           >
             {/* Header */}
-            <div className="notification-banner relative flex items-center justify-between overflow-hidden bg-gradient-to-r from-[#ed143d] via-rose-600 to-rose-700 px-5 py-5">
+            <div className="notification-banner relative flex items-center justify-between overflow-hidden bg-gradient-to-r from-primary to-secondary px-5 py-5">
               <div className="pointer-events-none absolute -right-6 -top-16 h-40 w-40 rounded-full border-[24px] border-white/10" />
               <div className="relative flex items-center gap-3">
                 <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/20 bg-white/15"><Bell className="h-5 w-5 text-white" /></div>
                 <div><div className="flex items-center gap-2"><span className="text-base font-bold text-white">Notification Inbox</span>
                 {unread > 0 && (
-                  <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-bold text-[#ed143d]">
+                  <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-bold text-primary">
                     {unread} new
                   </span>
                 )}</div><p className="mt-0.5 text-[11px] text-white/70">Your latest campus updates</p></div>
@@ -216,10 +216,10 @@ export default function NotificationCenter({ studentId, recipientType = 'STUDENT
 
             {/* Filter tabs */}
             <div className="grid grid-cols-2 gap-2 border-b border-slate-800 bg-slate-950/30 p-3">
-              <button onClick={() => setFilter('all')} className={`flex items-center gap-2 rounded-xl border px-3 py-2.5 text-left transition-all ${filter === 'all' ? 'border-[#ed143d]/30 bg-[#ed143d]/10 text-[#ed143d]' : 'border-slate-800 bg-slate-900/50 text-slate-500 hover:border-slate-700'}`}>
+              <button onClick={() => setFilter('all')} className={`flex items-center gap-2 rounded-xl border px-3 py-2.5 text-left transition-all ${filter === 'all' ? 'border-primary/30 bg-primary/10 text-primary' : 'border-slate-800 bg-slate-900/50 text-slate-500 hover:border-slate-700'}`}>
                 <Bell className="h-4 w-4 shrink-0" /><div className="min-w-0"><p className="text-xs font-bold">All updates</p><p className="mt-0.5 text-[9px] opacity-70">{items.length} total</p></div>
               </button>
-              <button onClick={() => setFilter('unread')} className={`flex items-center gap-2 rounded-xl border px-3 py-2.5 text-left transition-all ${filter === 'unread' ? 'border-[#ed143d]/30 bg-[#ed143d]/10 text-[#ed143d]' : 'border-slate-800 bg-slate-900/50 text-slate-500 hover:border-slate-700'}`}>
+              <button onClick={() => setFilter('unread')} className={`flex items-center gap-2 rounded-xl border px-3 py-2.5 text-left transition-all ${filter === 'unread' ? 'border-primary/30 bg-primary/10 text-primary' : 'border-slate-800 bg-slate-900/50 text-slate-500 hover:border-slate-700'}`}>
                 <AlertCircle className="h-4 w-4 shrink-0" /><div className="min-w-0"><p className="text-xs font-bold">Unread only</p><p className="mt-0.5 text-[9px] opacity-70">{unread} waiting</p></div>
               </button>
             </div>
@@ -247,7 +247,7 @@ export default function NotificationCenter({ studentId, recipientType = 'STUDENT
                       key={n._id}
                       onClick={() => !n.isRead && markRead(n._id)}
                       className={`notification-item group relative flex cursor-pointer items-start gap-3 rounded-xl border p-3.5 transition-all hover:-translate-y-px ${
-                        !n.isRead ? 'border-[#ed143d]/20 bg-[#ed143d]/5' : 'border-slate-800 bg-slate-900/40'
+                        !n.isRead ? 'border-primary/20 bg-primary/5' : 'border-slate-800 bg-slate-900/40'
                       }`}
                     >
                       <div className={`relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${colors}`}>
@@ -261,7 +261,7 @@ export default function NotificationCenter({ studentId, recipientType = 'STUDENT
                           <span className="shrink-0 whitespace-nowrap text-[9px] font-medium text-slate-600">{timeAgo(n.createdAt)}</span>
                         </div>
                         <p className="mt-1 line-clamp-2 text-[11px] leading-relaxed text-slate-500">{n.body}</p>
-                        <div className="mt-2 flex items-center gap-2"><span className="rounded-md bg-slate-800 px-1.5 py-0.5 text-[9px] font-semibold capitalize text-slate-400">{n.kind.replaceAll('_', ' ')}</span>{!n.isRead && <span className="inline-flex items-center gap-1 text-[9px] font-bold text-[#ed143d]"><span className="h-1.5 w-1.5 rounded-full bg-[#ed143d]" />New</span>}</div>
+                        <div className="mt-2 flex items-center gap-2"><span className="rounded-md bg-slate-800 px-1.5 py-0.5 text-[9px] font-semibold capitalize text-slate-400">{n.kind.replaceAll('_', ' ')}</span>{!n.isRead && <span className="inline-flex items-center gap-1 text-[9px] font-bold text-primary"><span className="h-1.5 w-1.5 rounded-full bg-primary" />New</span>}</div>
                       </div>
                       <button
                         onClick={e => { e.stopPropagation(); deleteOne(n._id, n.isRead) }}
