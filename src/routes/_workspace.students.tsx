@@ -1,13 +1,18 @@
 import { Dialog } from '@animate-ui/react/primitives/radix-ui/dialog'
+import { DropdownMenu } from 'radix-ui'
 import { useState, useEffect } from 'react'
 import { createFileRoute, Link, redirect } from '@tanstack/react-router'
 import {
-  Search, RefreshCw, GraduationCap, CheckCircle2,
-  AlertCircle, Building2, Award, ChevronLeft, ChevronRight,
-  ClipboardList, Folder, Briefcase, X, BookOpen,
+  RefreshCw, GraduationCap, AlertCircle,
+  ClipboardList, Folder, Briefcase, X, BookOpen, ChevronDown,
 } from 'lucide-react'
 import AdminPageShell from '../components/AdminPageShell'
-import { APP_URL } from '../lib/config'
+import ProgramTable from '../components/ProgramTable'
+import StudentLevelControl from '../components/StudentLevelControl'
+import { currentStudentLevel, evaluationCompleted, type StudentLevels } from '../lib/studentLevels'
+import PreAdmissionDetailsModal from '../components/PreAdmissionDetailsModal'
+import { Modal } from '../components/ui/Controls'
+import { useToast } from '../components/ui/AppToasts'
 
 export const Route = createFileRoute('/_workspace/students')({
   validateSearch: (search: Record<string, unknown>): { evaluation?: 'pre' | 'completed' } =>
@@ -23,6 +28,44 @@ export const Route = createFileRoute('/_workspace/students')({
 function StudentDirectoryRoute() {
   const { evaluation } = Route.useSearch()
   return <StudentDirectoryPage key={evaluation ?? 'all'} evaluation={evaluation} />
+}
+
+function StudentActions({ student, onAcademic, onLegacyReport }: {
+  student: DbStudent; onAcademic: (tab: ModalTab) => void; onLegacyReport: () => void
+}) {
+  const [downloading, setDownloading] = useState(false)
+  const notify = useToast()
+  async function download(format: 'pdf' | 'word') {
+    setDownloading(true)
+    try {
+      const { downloadEvaluationReport } = await import('../lib/evaluationReport')
+      await downloadEvaluationReport(student._id, format)
+    } catch (error) {
+      notify(error instanceof Error ? error.message : 'Could not download the evaluation report.', 'error')
+    } finally { setDownloading(false) }
+  }
+  const subjects = getStudentSubs(student)
+  const completed = evaluationCompleted(student.evaluation?.evaluationStatus)
+  return <DropdownMenu.Root modal={false}>
+    <DropdownMenu.Trigger className="ui-button whitespace-nowrap" aria-busy={downloading}
+      aria-label={'Actions for ' + (student.personalDetails?.name || 'student')}>
+      {downloading ? 'Downloading…' : 'Actions'} <ChevronDown size={15} aria-hidden="true" />
+    </DropdownMenu.Trigger>
+    <DropdownMenu.Portal>
+      <DropdownMenu.Content align="end" sideOffset={6} className="ui-menu w-48">
+        {student.evaluation?.hasOutcome ? <DropdownMenu.Item asChild className="ui-option">
+          <Link to="/pre-evaluation/$studentId" params={{ studentId: student._id }}>View evaluation</Link>
+        </DropdownMenu.Item> : <DropdownMenu.Item className="ui-option" onSelect={onLegacyReport}>View evaluation</DropdownMenu.Item>}
+        {completed && <>
+          <DropdownMenu.Item className="ui-option" disabled={downloading} onSelect={() => void download('pdf')}>Download PDF</DropdownMenu.Item>
+          <DropdownMenu.Item className="ui-option" disabled={downloading} onSelect={() => void download('word')}>Download Word</DropdownMenu.Item>
+        </>}
+        <DropdownMenu.Separator className="my-1 border-t border-line" />
+        {(['assignments', 'projects', 'internships'] as const).map(tab => <DropdownMenu.Item key={tab} className="ui-option capitalize"
+          onSelect={() => onAcademic(tab)}>{tab}{subjects[tab].length ? ` (${subjects[tab].length})` : ''}</DropdownMenu.Item>)}
+      </DropdownMenu.Content>
+    </DropdownMenu.Portal>
+  </DropdownMenu.Root>
 }
 
 function EvaluationLink({ student }: { student: DbStudent }) {
@@ -57,6 +100,8 @@ interface DbStudent {
   status?: string
   isProfileVerified?: boolean
   isFeeCompleted?: boolean
+  studentLevels?: StudentLevels
+  enrollmentConfirmed?: boolean
   personalDetails?: {
     name?: string
     email?: string
@@ -72,10 +117,44 @@ interface DbStudent {
   evaluation?: {
     approvalStage?: number
     evaluationStatus?: string
+    hasOutcome?: boolean
     subjects?: EvalSubject[]
   }
   branch?: string | { name?: string; shortCode?: string; [key: string]: unknown }
   createdAt?: string
+  importedAt?: string
+  course?: { name?: string }
+}
+
+function StudentProfileLink({ student }: { student: DbStudent }) {
+  const [open, setOpen] = useState(false)
+  const name = student.personalDetails?.name || 'Unnamed student'
+  const trigger = <button type="button" className="text-left font-semibold underline decoration-line underline-offset-4 hover:text-primary">
+    {name}
+  </button>
+  // Students admitted here use the application UUID with a "pre-" prefix.
+  if (student._id.startsWith('pre-')) {
+    return <PreAdmissionDetailsModal id={student._id.slice(4)} name={name} trigger={trigger} />
+  }
+  const branch = typeof student.branch === 'object' ? student.branch.name : student.branch
+  const fields = {
+    Email: student.personalDetails?.email,
+    Phone: student.personalDetails?.mobileNumber,
+    'Date of birth': student.personalDetails?.dateOfBirth,
+    Course: student.course?.name || student.academicDetails?.nameOfPrograme,
+    Branch: branch || student.academicDetails?.branch,
+    'Academic session': student.academicDetails?.academicSession,
+    'Evaluation status': student.evaluation?.evaluationStatus || 'Pending',
+  }
+
+  return <Modal open={open} onOpenChange={setOpen} title={name} description="Student profile" wide trigger={trigger}>
+    <dl className="grid gap-4 text-sm sm:grid-cols-2">
+      {Object.entries(fields).map(([label, value]) => <div key={label} className="min-w-0">
+        <dt className="text-muted">{label}</dt>
+        <dd className="break-words font-medium">{value ?? '—'}</dd>
+      </div>)}
+    </dl>
+  </Modal>
 }
 
 type ModalTab = 'assignments' | 'projects' | 'internships'
@@ -104,8 +183,6 @@ function getStudentSubs(student: DbStudent) {
     internships: reappear.filter(s => s.examStatus === 'I.R.S'),
   }
 }
-
-const PAGE_SIZE = 20
 
 /* ── Modal ─────────────────────────────────────────────────────────── */
 function StudentAcademicModal({
@@ -273,18 +350,16 @@ function StudentAcademicModal({
 function StudentDirectoryPage({ evaluation }: { evaluation?: 'pre' | 'completed' }) {
   const heading = evaluation === 'pre' ? 'Pre-Evaluation' : evaluation === 'completed' ? 'Completed Evaluation' : 'SVU Student Directory'
   const [students, setStudents] = useState<DbStudent[]>([])
-  const [searchQuery, setSearchQuery] = useState('')
   const [isLoading, setIsLoading] = useState(true)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
-  const [currentPage, setCurrentPage] = useState(1)
   const [modalStudent, setModalStudent] = useState<DbStudent | null>(null)
   const [modalTab, setModalTab] = useState<ModalTab>('assignments')
 
-  const loadStudents = async (query: string = '') => {
+  const loadStudents = async () => {
     setIsLoading(true)
     setErrorMsg(null)
     try {
-      const params = new URLSearchParams({ q: query })
+      const params = new URLSearchParams({ directory: '1' })
       if (evaluation) params.set('evaluation', evaluation)
       const res = await fetch('/api/students?' + params)
       const data = await res.json()
@@ -300,34 +375,11 @@ function StudentDirectoryPage({ evaluation }: { evaluation?: 'pre' | 'completed'
     }
   }
 
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      loadStudents(searchQuery)
-      setCurrentPage(1)
-    }, 300)
-    return () => clearTimeout(timer)
-  }, [searchQuery])
-
-  const totalPages = Math.ceil(students.length / PAGE_SIZE)
-  const pagedStudents = students.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE)
-
-  const getPageNumbers = () => {
-    const pages: (number | '...')[] = []
-    if (totalPages <= 7) {
-      for (let i = 1; i <= totalPages; i++) pages.push(i)
-    } else {
-      pages.push(1)
-      if (currentPage > 3) pages.push('...')
-      for (let i = Math.max(2, currentPage - 1); i <= Math.min(totalPages - 1, currentPage + 1); i++) pages.push(i)
-      if (currentPage < totalPages - 2) pages.push('...')
-      pages.push(totalPages)
-    }
-    return pages
-  }
+  useEffect(() => { void loadStudents() }, [evaluation])
 
   const openEvaluationReport = (student: DbStudent) => {
     localStorage.setItem('admin-preview-student', JSON.stringify(student))
-    window.open(`${APP_URL}/report?admin=1`, '_blank')
+    window.open('/report?admin=1', '_blank', 'noopener')
   }
 
   const openModal = (student: DbStudent, tab: ModalTab) => {
@@ -335,326 +387,56 @@ function StudentDirectoryPage({ evaluation }: { evaluation?: 'pre' | 'completed'
     setModalTab(tab)
   }
 
-  return (
-    <AdminPageShell>
-    <div className="p-4 sm:p-6 md:p-10 max-w-7xl mx-auto space-y-6 sm:space-y-8 min-h-screen bg-canvas text-ink">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-line pb-6">
-        <div>
-          <h1 className="text-xl sm:text-2xl md:text-3xl font-black tracking-tight text-ink">{heading}</h1>
-          <p className="text-sm text-muted mt-1">
-            {evaluation === 'pre' ? 'Students awaiting evaluation or whose evaluation is still in progress.'
-              : evaluation === 'completed' ? 'Students whose evaluation is complete.' : 'Browse Swami Vivekanand University student records.'}
-          </p>
-        </div>
-
-        <div className="flex items-center gap-3">
-          <button
-            onClick={() => loadStudents(searchQuery)}
-            className="p-2.5 rounded-xl border border-line bg-panel text-muted hover:text-ink transition-colors"
-            title="Refresh database records"
-          >
-            <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
-          </button>
-        </div>
-      </div>
-
-      {/* Search Filter Bar */}
-      <div className="flex items-center space-x-4 max-w-lg">
-        <div className="relative w-full">
-          <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" />
-          <input
-            type="text"
-            placeholder="Search SVU students by name, ID, email, or program..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-10 pr-4 py-2.5 bg-panel border border-line rounded-xl text-sm text-ink placeholder-slate-500 transition-all"
-          />
-        </div>
-      </div>
-
-      {/* Error Message */}
-      {errorMsg && (
-        <div className="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-400 text-sm font-semibold flex items-center gap-2">
-          <AlertCircle className="w-5 h-5" />
-          <span>{errorMsg}</span>
-        </div>
-      )}
-
-      {/* Loading / Empty states */}
-      {isLoading && students.length === 0 && (
-        <div className="p-8 text-center text-muted bg-panel/90 border border-line rounded-2xl">
-          <RefreshCw className="w-6 h-6 animate-spin mx-auto mb-2 text-[#ed143d]" />
-          <span>Loading SVU database records...</span>
-        </div>
-      )}
-      {!isLoading && students.length === 0 && (
-        <div className="p-8 text-center text-muted bg-panel/90 border border-line rounded-2xl">
-          {searchQuery ? 'No records match your search.' : evaluation === 'pre' ? 'No students awaiting evaluation.'
-            : evaluation === 'completed' ? 'No completed evaluations yet.' : 'No student records yet.'}
-        </div>
-      )}
-
-      {students.length > 0 && (
-        <>
-          {/* Mobile top bar: count + page controls */}
-          {totalPages > 1 && (
-            <div className="flex items-center justify-between md:hidden">
-              <p className="text-xs text-muted">
-                Showing {(currentPage - 1) * PAGE_SIZE + 1}–{Math.min(currentPage * PAGE_SIZE, students.length)} of {students.length}
-              </p>
-              <div className="flex items-center gap-1">
-                <button
-                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                  disabled={currentPage === 1}
-                  className="p-1.5 rounded-lg border border-line bg-panel text-muted hover:text-ink disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
-                >
-                  <ChevronLeft className="w-4 h-4" />
-                </button>
-                <span className="px-2 text-xs font-semibold text-ink">{currentPage} / {totalPages}</span>
-                <button
-                  onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                  disabled={currentPage === totalPages}
-                  className="p-1.5 rounded-lg border border-line bg-panel text-muted hover:text-ink disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
-                >
-                  <ChevronRight className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-          )}
-
-          {/* Mobile card list */}
-          <div className="flex flex-col gap-3 md:hidden">
-            {pagedStudents.map((student) => {
-              const { assignments, projects, internships } = getStudentSubs(student)
-              return (
-                <div key={student._id} className="bg-panel/90 border border-line rounded-2xl p-4 space-y-3">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <p className="font-semibold text-ink truncate">{student.personalDetails?.name || 'Unnamed Student'}</p>
-                      <p className="text-xs font-mono font-bold text-[#ed143d] mt-0.5">
-                        {student.enrollmentID || student.applicationID || student._id}
-                      </p>
-                    </div>
-                    <span className={`shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold ${
-                      student.isProfileVerified
-                        ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
-                        : 'bg-amber-500/10 text-amber-400 border border-amber-500/20'
-                    }`}>
-                      <CheckCircle2 className="w-3 h-3" />
-                      {student.isProfileVerified ? 'Verified' : 'Pending'}
-                    </span>
-                  </div>
-
-                  <div className="space-y-1 text-xs text-muted">
-                    {student.personalDetails?.email && (
-                      <p className="truncate">{student.personalDetails.email}</p>
-                    )}
-                    {student.personalDetails?.mobileNumber && (
-                      <p className="font-mono text-muted">{student.personalDetails.mobileNumber}</p>
-                    )}
-                  </div>
-
-                  <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs">
-                    <span className="flex items-center gap-1 text-ink">
-                      <GraduationCap className="w-3.5 h-3.5 text-muted shrink-0" />
-                      <span className="truncate max-w-45">{student.academicDetails?.nameOfPrograme || 'General Program'}</span>
-                    </span>
-                    {student.branch && (
-                      <span className="text-muted">{typeof student.branch === 'object' ? student.branch?.name : student.branch}</span>
-                    )}
-                    <span className="flex items-center gap-1 text-ink">
-                      <Building2 className="w-3.5 h-3.5 text-muted shrink-0" />
-                      {'SVU'}
-                    </span>
-                    <span className="font-mono text-amber-400">{student.studyMode || 'Credit Transfer'}</span>
-                    {student.createdAt && (
-                      <span className="text-muted font-mono">
-                        Imported: {(() => { const d = new Date(student.createdAt!); return isNaN(d.getTime()) ? '—' : `${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}` })()}
-                      </span>
-                    )}
-                  </div>
-
-                  {/* Actions */}
-                  <div className="grid grid-cols-2 gap-2">
-                    {evaluation === 'pre' && <div className="col-span-2">
-                      <EvaluationLink student={student} />
-                    </div>}
-                    <button
-                      onClick={() => openEvaluationReport(student)}
-                      className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-[#ed143d]/10 border border-[#ed143d]/30 text-[#ed143d] text-xs font-semibold hover:bg-[#ed143d]/20 transition-colors"
-                    >
-                      <Award className="w-3.5 h-3.5" />
-                      Eval Report
-                    </button>
-                    <button
-                      onClick={() => openModal(student, 'assignments')}
-                      className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-blue-500/10 border border-blue-500/30 text-blue-400 text-xs font-semibold hover:bg-blue-500/20 transition-colors"
-                    >
-                      <ClipboardList className="w-3.5 h-3.5" />
-                      Assignments {assignments.length > 0 && <span className="ml-0.5 text-[10px] font-bold">({assignments.length})</span>}
-                    </button>
-                    <button
-                      onClick={() => openModal(student, 'projects')}
-                      className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-violet-500/10 border border-violet-500/30 text-violet-400 text-xs font-semibold hover:bg-violet-500/20 transition-colors"
-                    >
-                      <Folder className="w-3.5 h-3.5" />
-                      Projects {projects.length > 0 && <span className="ml-0.5 text-[10px] font-bold">({projects.length})</span>}
-                    </button>
-                    <button
-                      onClick={() => openModal(student, 'internships')}
-                      className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-semibold hover:bg-emerald-500/20 transition-colors"
-                    >
-                      <Briefcase className="w-3.5 h-3.5" />
-                      Internships {internships.length > 0 && <span className="ml-0.5 text-[10px] font-bold">({internships.length})</span>}
-                    </button>
-                  </div>
-                </div>
-              )
-            })}
-          </div>
-
-          {/* Desktop table */}
-          <div className="hidden md:block bg-panel/90 border border-line rounded-2xl overflow-hidden shadow-sm">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse text-sm">
-                <thead>
-                  <tr className="bg-panel border-b-2 border-line text-ink uppercase text-sm tracking-[0.12em]">
-                    <th className="p-4 font-bold">Name & Contact</th>
-                    <th className="p-4 font-bold">Program / Branch</th>
-                    <th className="p-4 font-bold">Imported On</th>
-                    <th className="p-4 font-bold">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-line/60">
-                  {pagedStudents.map((student) => {
-                    const { assignments, projects, internships } = getStudentSubs(student)
-                    return (
-                      <tr key={student._id} className="hover:bg-subtle/40 transition-colors">
-                        <td className="p-4">
-                          <p className="font-semibold text-ink">{student.personalDetails?.name || 'Unnamed Student'}</p>
-                          <p className="text-xs text-muted">{student.personalDetails?.email || 'N/A'}</p>
-                          {student.personalDetails?.mobileNumber && (
-                            <p className="text-xs text-muted font-mono">{student.personalDetails.mobileNumber}</p>
-                          )}
-                          {student.personalDetails?.dateOfBirth && (
-                            <p className="text-xs text-muted mt-0.5">{(() => { const d = new Date(student.personalDetails.dateOfBirth!); return isNaN(d.getTime()) ? student.personalDetails.dateOfBirth : `${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}` })()}</p>
-                          )}
-                        </td>
-                        <td className="p-4 text-ink">
-                          <div className="flex items-center gap-1.5">
-                            <GraduationCap className="w-4 h-4 text-muted shrink-0" />
-                            <span className="truncate max-w-50">
-                              {student.academicDetails?.nameOfPrograme || 'General Program'}
-                            </span>
-                          </div>
-                          {student.branch && (
-                            <p className="text-xs text-muted mt-1 ml-5.5">{typeof student.branch === 'object' ? student.branch?.name : student.branch}</p>
-                          )}
-                        </td>
-                        <td className="p-4 text-muted">
-                          {student.createdAt ? (
-                            <span className="text-xs font-mono">
-                              {(() => { const d = new Date(student.createdAt!); return isNaN(d.getTime()) ? '—' : `${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}` })()}
-                            </span>
-                          ) : <span className="text-xs text-muted">—</span>}
-                        </td>
-                        <td className="p-4">
-                          <div className="flex flex-wrap gap-2">
-                            {evaluation === 'pre' && <EvaluationLink student={student} />}
-                            <button
-                              onClick={() => openEvaluationReport(student)}
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-line bg-subtle text-xs font-medium text-ink hover:bg-subtle hover:text-ink transition-colors"
-                            >
-                              <Award className="w-3.5 h-3.5" /> Report
-                            </button>
-                            <button
-                              onClick={() => openModal(student, 'assignments')}
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-line bg-subtle text-xs font-medium text-ink hover:bg-subtle hover:text-ink transition-colors"
-                            >
-                              <ClipboardList className="w-3.5 h-3.5" /> Assignments
-                              {assignments.length > 0 && <span className="ml-0.5 text-ink">({assignments.length})</span>}
-                            </button>
-                            <button
-                              onClick={() => openModal(student, 'projects')}
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-line bg-subtle text-xs font-medium text-ink hover:bg-subtle hover:text-ink transition-colors"
-                            >
-                              <Folder className="w-3.5 h-3.5" /> Projects
-                              {projects.length > 0 && <span className="ml-0.5 text-ink">({projects.length})</span>}
-                            </button>
-                            <button
-                              onClick={() => openModal(student, 'internships')}
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-line bg-subtle text-xs font-medium text-ink hover:bg-subtle hover:text-ink transition-colors"
-                            >
-                              <Briefcase className="w-3.5 h-3.5" /> Internships
-                              {internships.length > 0 && <span className="ml-0.5 text-ink">({internships.length})</span>}
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    )
-                  })}
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          {/* Bottom pagination */}
-          <div className={`flex flex-col sm:flex-row items-center justify-between gap-3 pt-2 ${totalPages <= 1 ? 'md:flex hidden' : ''}`}>
-            <p className="text-xs text-muted order-2 sm:order-1">
-              {totalPages > 1
-                ? `Showing ${(currentPage - 1) * PAGE_SIZE + 1}–${Math.min(currentPage * PAGE_SIZE, students.length)} of ${students.length} students`
-                : `${students.length} student${students.length !== 1 ? 's' : ''} total`}
-            </p>
-            {totalPages > 1 && (
-              <div className="flex items-center gap-1 order-1 sm:order-2">
-                <button
-                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                  disabled={currentPage === 1}
-                  className="p-2 rounded-lg border border-line bg-panel text-muted hover:text-ink disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
-                >
-                  <ChevronLeft className="w-4 h-4" />
-                </button>
-                {getPageNumbers().map((page, i) =>
-                  page === '...' ? (
-                    <span key={`ellipsis-${i}`} className="px-2 text-muted text-sm select-none">…</span>
-                  ) : (
-                    <button
-                      key={page}
-                      onClick={() => setCurrentPage(page)}
-                      className={`min-w-9 h-9 rounded-lg border text-xs font-semibold transition-colors ${
-                        currentPage === page
-                          ? 'bg-[#ed143d] border-[#ed143d] text-white'
-                          : 'border-line bg-panel text-muted hover:text-ink'
-                      }`}
-                    >
-                      {page}
-                    </button>
-                  )
-                )}
-                <button
-                  onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                  disabled={currentPage === totalPages}
-                  className="p-2 rounded-lg border border-line bg-panel text-muted hover:text-ink disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
-                >
-                  <ChevronRight className="w-4 h-4" />
-                </button>
-              </div>
-            )}
-          </div>
-        </>
-      )}
-    </div>
-
-    {/* Academic detail modal */}
-    {modalStudent && (
-      <StudentAcademicModal
-        student={modalStudent}
-        defaultTab={modalTab}
-        onClose={() => setModalStudent(null)}
-      />
-    )}
-
-    </AdminPageShell>
-  )
+  const byId = new Map(students.map(student => [student._id, student]))
+  const levelColumn = evaluation ? [] : ['Level']
+  const rows = students.map(student => {
+    const date = (student.createdAt || student.importedAt || '').slice(0, 10)
+    const branch = typeof student.branch === 'object' ? student.branch.name : student.branch
+    return { id: student._id, dates: { start: date, end: date }, cells: [
+      student.personalDetails?.name || 'Unnamed student', student.personalDetails?.email ?? null,
+      student.personalDetails?.mobileNumber?.toString() ?? null,
+      student.course?.name || student.academicDetails?.nameOfPrograme || null,
+      branch || student.academicDetails?.branch || null,
+      student.evaluation?.evaluationStatus || 'Pending',
+      ...(evaluation ? [] : [currentStudentLevel(student.studentLevels ?? {}, student.enrollmentConfirmed)]),
+      date || null,
+    ] }
+  })
+  return <AdminPageShell>
+    <section className="workspace-content space-y-5">
+      <header className="workspace-heading">
+        <h1>{heading}</h1>
+        <button type="button" className="ui-button" disabled={isLoading} onClick={() => void loadStudents()}>
+          <RefreshCw size={16} aria-hidden="true" /> Refresh
+        </button>
+      </header>
+      {errorMsg && <p role="alert" className="rounded-xl border border-line bg-panel p-4">{errorMsg}</p>}
+      {isLoading && !students.length ? <p role="status">Loading students…</p> :
+        (!errorMsg || students.length > 0) && <ProgramTable
+          columns={['Student', 'Email', 'Phone', 'Course', 'Branch', 'Evaluation status', ...levelColumn, 'Date added']}
+          facets={['Course', 'Branch', 'Evaluation status', ...levelColumn]} rows={rows} dateLabel="Date added range"
+          emptyMessage={evaluation === 'pre' ? 'No students awaiting evaluation.' : evaluation === 'completed' ? 'No completed evaluations yet.' : 'No student records yet.'} renderCell={(id, column) => {
+            const student = byId.get(id)
+            if (!student) return undefined
+            if (column === 'Student') return <StudentProfileLink student={student} />
+            if (column === 'Level') return <StudentLevelControl studentId={id}
+              name={student.personalDetails?.name || 'Unnamed student'}
+              levels={student.studentLevels ?? {}} enrollment={student.enrollmentID} enrollmentConfirmed={student.enrollmentConfirmed}
+              evaluated={evaluationCompleted(student.evaluation?.evaluationStatus)}
+              onSaved={update => setStudents(previous => previous.map(item => {
+                if (item._id !== id) return item
+                if (update.kind === 'enrollment') return { ...item, enrollmentID: update.enrollment, enrollmentConfirmed: true }
+                return { ...item, studentLevels: { ...item.studentLevels, [update.key]: update.completed } }
+              }))} />
+            return undefined
+          }} renderActions={id => {
+            const student = byId.get(id)
+            if (!student) return null
+            return evaluation === 'pre' ? <EvaluationLink student={student} /> :
+              <StudentActions student={student} onAcademic={tab => openModal(student, tab)}
+                onLegacyReport={() => openEvaluationReport(student)} />
+          }} />}
+      {modalStudent && <StudentAcademicModal student={modalStudent} defaultTab={modalTab} onClose={() => setModalStudent(null)} />}
+    </section>
+  </AdminPageShell>
 }

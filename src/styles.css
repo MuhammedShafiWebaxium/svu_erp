@@ -265,9 +265,11 @@ button:not(:disabled) { cursor: pointer; }
   font-size: .875rem;
 }
 .program-table-clear:hover { color: var(--ui-text); }
-.program-table-filters {
-  border-top: 1px solid var(--ui-border);
-  padding: 1rem 1.25rem;
+.program-table-filter-menu {
+  z-index: 70;
+  width: min(19rem, var(--radix-popover-content-available-width, calc(100vw - 2rem)));
+  max-height: var(--radix-popover-content-available-height, 70vh);
+  overflow-y: auto;
 }
 .program-table thead {
   border-block: 1px solid var(--ui-border);
@@ -292,6 +294,23 @@ button:not(:disabled) { cursor: pointer; }
 .ui-primary { background: #bb163d; color: white; border-color: transparent; }
 .ui-primary:hover { background: #9b1333; }
 .ui-overlay { position: fixed; inset: 0; z-index: 60; background: rgb(2 6 23 / .48); backdrop-filter: none !important; }
+.student-level-drawer {
+  position: fixed;
+  inset: 0 0 0 auto;
+  z-index: 61;
+  display: flex;
+  width: min(100%, 25rem);
+  background: var(--ui-surface);
+  color: var(--ui-text);
+  border-inline-start: 1px solid var(--ui-border);
+  box-shadow: var(--ui-shadow);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .student-level-drawer[data-state="open"] { animation: student-drawer-enter 210ms ease-out both; }
+  .student-level-drawer[data-state="closed"] { animation: student-drawer-exit 150ms ease-in both; }
+}
+@keyframes student-drawer-enter { from { translate: 100% 0; } }
+@keyframes student-drawer-exit { to { translate: 100% 0; } }
 .ui-dialog {
   position: fixed; z-index: 61; inset: 0; margin: auto; height: fit-content;
   /* Other dialogs still use Animate UI; suppress its inline blur and 3D flip. */

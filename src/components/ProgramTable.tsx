@@ -1,4 +1,5 @@
 import { useEffect, useId, useMemo, useState, type ReactNode } from 'react'
+import { Popover } from '@animate-ui/react/primitives/radix-ui/popover'
 import { ArrowDown, ArrowDownUp, ArrowUp, ChevronLeft, ChevronRight, Search, SlidersHorizontal, X } from 'lucide-react'
 import { DateRangePicker, type CalendarRange } from './ui/DatePicker'
 import { Choice } from './ui/Controls'
@@ -8,12 +9,13 @@ type TableRow = { id: string; cells: Cell[]; dates: CalendarRange }
 const emptyRange = { start: '', end: '' }
 const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' })
 
-export default function ProgramTable({ columns, rows, facets, dateLabel, renderActions, renderExtra, emptyMessage }: {
+export default function ProgramTable({ columns, rows, facets, dateLabel, renderActions, renderCell, renderExtra, emptyMessage }: {
   columns: string[]
   rows: TableRow[]
   facets: string[]
   dateLabel: string
   renderActions: (id: string) => ReactNode
+  renderCell?: (id: string, column: string) => ReactNode
   renderExtra?: (id: string) => ReactNode
   emptyMessage: string
 }) {
@@ -24,7 +26,6 @@ export default function ProgramTable({ columns, rows, facets, dateLabel, renderA
   const [sort, setSort] = useState<{ index: number; descending: boolean }>()
   const [pageSize, setPageSize] = useState(10)
   const [page, setPage] = useState(1)
-  const [filtersOpen, setFiltersOpen] = useState(false)
   const filterId = useId()
   const activeCount = Object.values(filters).filter(Boolean).length + Number(!!searchColumn)
   const canReset = !!(query || activeCount || range.start || range.end || sort)
@@ -76,18 +77,15 @@ export default function ProgramTable({ columns, rows, facets, dateLabel, renderA
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <DateRangePicker label={dateLabel} value={range} onChange={value => { setRange(value); setPage(1) }} />
-        <button className="ui-button program-table-filter" type="button" aria-expanded={filtersOpen}
-          aria-controls={filterId} onClick={() => setFiltersOpen(!filtersOpen)}>
+        <Popover.Root>
+        <Popover.Trigger className="ui-button program-table-filter" type="button">
           <SlidersHorizontal size={16} aria-hidden="true" /> Filters
           {activeCount > 0 && <span className="program-table-count">{activeCount}</span>}
-        </button>
-        {canReset && <button className="program-table-clear" type="button" onClick={reset}>
-          <X size={15} aria-hidden="true" /> Reset
-        </button>}
-      </div>
-    </div>
-    <div id={filterId} hidden={!filtersOpen}>
-      {filtersOpen && <div className="program-table-filters grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        </Popover.Trigger>
+        <Popover.Portal>
+        <Popover.Content aria-label="Table filters" align="end" sideOffset={8}
+          className="program-table-filter-menu rounded-xl border border-line bg-panel p-4 shadow-lg">
+          <div className="grid gap-3">
           <div className="min-w-0">
             <label className="block text-sm font-medium" htmlFor={filterId + '-search'}>Search in</label>
             <Choice id={filterId + '-search'} label="Search in" value={searchColumn || 'all'}
@@ -105,7 +103,14 @@ export default function ProgramTable({ columns, rows, facets, dateLabel, renderA
                 options={[{ value: 'all', label: 'All' }, ...options.map(label => ({ label, value: 'value:' + label }))]} />
             </div>
           })}
-      </div>}
+          </div>
+        </Popover.Content>
+        </Popover.Portal>
+        </Popover.Root>
+        {canReset && <button className="program-table-clear" type="button" onClick={reset}>
+          <X size={15} aria-hidden="true" /> Reset
+        </button>}
+      </div>
     </div>
     <div className="overflow-x-auto">
       <table className="w-full text-left text-sm">
@@ -126,7 +131,9 @@ export default function ProgramTable({ columns, rows, facets, dateLabel, renderA
         </tr></thead>
         <tbody>
           {filtered.slice(offset, offset + pageSize).map(row => <tr key={row.id} className="border-t border-line">
-            {row.cells.map((value, index) => <td key={columns[index]} className="px-4 py-3">{value ?? '—'}</td>)}
+            {row.cells.map((value, index) => <td key={columns[index]} className="px-4 py-3">
+              {renderCell?.(row.id, columns[index]) ?? value ?? '—'}
+            </td>)}
             {renderExtra && <td className="px-4 py-3">{renderExtra(row.id)}</td>}
             <td className="px-5 py-3"><div className="flex justify-end">{renderActions(row.id)}</div></td>
           </tr>)}

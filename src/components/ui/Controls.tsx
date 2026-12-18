@@ -47,11 +47,12 @@ export function FormError({ children }: { children?: ReactNode }) {
   return <div className="ui-error" role="alert"><CircleAlert size={17} aria-hidden /><span>{children}</span></div>
 }
 
-export function ConfirmAction({ trigger, title, description, action, onConfirm }: {
-  trigger: ReactElement; title: string; description: string; action: string; onConfirm: () => void
+export function ConfirmAction({ trigger, title, description, action, onConfirm, open, onOpenChange }: {
+  trigger?: ReactElement; title: string; description: string; action: string; onConfirm: () => void
+  open?: boolean; onOpenChange?: (open: boolean) => void
 }) {
-  return <AlertDialog.Root>
-    <AlertDialog.Trigger asChild>{trigger}</AlertDialog.Trigger>
+  return <AlertDialog.Root open={open} onOpenChange={onOpenChange}>
+    {trigger && <AlertDialog.Trigger asChild>{trigger}</AlertDialog.Trigger>}
     <AlertDialog.Portal>
       <AlertDialog.Overlay className="ui-overlay ui-overlay-animated" />
       <AlertDialog.Content className="ui-dialog">
@@ -66,16 +67,22 @@ export function ConfirmAction({ trigger, title, description, action, onConfirm }
   </AlertDialog.Root>
 }
 
-export function Modal({ open, onOpenChange, trigger, title, description, children, wide }: {
+export function Modal({ open, onOpenChange, trigger, title, description, children, wide, headerIcon }: {
   open: boolean; onOpenChange: (open: boolean) => void; trigger: ReactElement; title: string; description: string; children: ReactNode; wide?: boolean
+  headerIcon?: ReactNode
 }) {
   return <Dialog.Root open={open} onOpenChange={onOpenChange}>
     <Dialog.Trigger asChild>{trigger}</Dialog.Trigger>
     <Dialog.Portal>
       <Dialog.Overlay className="ui-overlay ui-overlay-animated" />
       <Dialog.Content className={wide ? 'ui-dialog ui-dialog-wide' : 'ui-dialog'}>
-        <Dialog.Title className="ui-dialog-title">{title}</Dialog.Title>
-        <Dialog.Description className="ui-dialog-description">{description}</Dialog.Description>
+        <div className={headerIcon ? 'flex items-center gap-4 border-b border-line pb-4' : undefined}>
+          {headerIcon && <span aria-hidden="true" className="shrink-0 border-r border-line pr-4 text-ink">{headerIcon}</span>}
+          <div className="min-w-0">
+            <Dialog.Title className="ui-dialog-title">{title}</Dialog.Title>
+            <Dialog.Description className="ui-dialog-description">{description}</Dialog.Description>
+          </div>
+        </div>
         <Dialog.Close className="ui-dialog-close" aria-label="Close"><X size={18} /></Dialog.Close>
         {children}
       </Dialog.Content>

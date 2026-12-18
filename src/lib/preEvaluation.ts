@@ -8,6 +8,16 @@ export const deficiencySessions = ['Nov 2026 – Dec 2026', 'May 2027 – June 2
 export const academicPeriods = ['July 2026 – Nov 2026', 'Jan 2027 – May 2027', 'July 2027 – Nov 2027', 'Jan 2028 – May 2028'] as const
 export const examSessions = ['Dec 2026 – Jan 2027', 'June 2027 – July 2027', 'Dec 2027 – Jan 2028', 'June 2028 – July 2028'] as const
 
+export const completionPeriods = ['Dec 2028', 'June 2028', 'June 2029'] as const
+export const prerequisiteOptions = ['Satisfied', 'Deficient'] as const
+export const eligibilityOptions = ['Satisfied', 'Conditional Eligibility (Deficiency Course Credits Completion)', 'Rejected'] as const
+export const evaluationOutcomeSchema = z.object({
+  completionPeriod: z.enum(completionPeriods, { error: 'Select a programme academic completion period.' }),
+  prerequisiteCompliance: z.enum(prerequisiteOptions, { error: 'Select prerequisite compliance.' }),
+  semesterEntryEligibility: z.enum(eligibilityOptions, { error: 'Select semester entry eligibility.' }),
+})
+export type EvaluationOutcome = z.infer<typeof evaluationOutcomeSchema>
+
 const transfer = {
   previousUniversityCredit: z.string().regex(/^\d{1,4}(?:\.\d{1,2})?$/, 'Enter previous university credit with up to two decimal places.'),
   grade: z.string().trim().min(1, 'Enter a grade.').max(40),

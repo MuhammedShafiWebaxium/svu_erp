@@ -5,10 +5,11 @@ import { parseAndValidateStudentJson } from '../lib/studentParser.js'
 
 const studentView = `SELECT s.id, s.profile || jsonb_build_object(
   '_id', s.id, 'university', 'SVU',
+  'enrollmentID', coalesce(s.enrollment_id,s.profile->>'enrollmentID'),
   'course', jsonb_build_object('_id', c.id, 'name', c.name),
   'branch', jsonb_build_object('_id', b.id, 'name', b.name),
   'evaluation', CASE WHEN e.student_id IS NOT NULL THEN jsonb_build_object(
-    'approvalStage', e.stage, 'evaluationStatus', e.status, 'subjects', COALESCE(
+    'approvalStage', e.stage, 'evaluationStatus', e.status, 'hasOutcome', e.outcome IS NOT NULL, 'subjects', COALESCE(
       (SELECT jsonb_agg(details ORDER BY position) FROM evaluation_subjects WHERE student_id = s.id), '[]'::jsonb)) END,
   'prevUniSubjects', p.details, 'importedAt', s.created_at, 'updatedAt', s.updated_at
 ) AS student FROM students s JOIN courses c ON c.id = s.course_id JOIN branches b ON b.id = s.branch_id
@@ -83,7 +84,7 @@ export async function importStudentsToDatabase(jsonContent: string) {
   })
 }
 
-export async function fetchStudentsFromDatabase(search = '', limit = 100, evaluation?: 'pre' | 'completed') {
+export async function fetchStudentsFromDatabase(search = '', limit: number | null = 100, evaluation?: 'pre' | 'completed') {
   const result = await rows<{student: Record<string, unknown>}>(`${studentView}
     WHERE ($1 = '' OR strpos(lower(concat_ws(' ', s.id, s.enrollment_id,s.application_id,
       s.profile#>>'{personalDetails,name}',s.profile#>>'{personalDetails,email}',c.name)),lower($1)) > 0)

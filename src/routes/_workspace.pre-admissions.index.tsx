@@ -2,10 +2,10 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { createFileRoute, Link, redirect } from '@tanstack/react-router'
 import { ClipboardList, Plus, Search } from 'lucide-react'
 import AdminPageShell from '../components/AdminPageShell'
-import { PreAdmissionRecord } from '../components/PreAdmissionForm'
+import PreAdmissionDetailsModal from '../components/PreAdmissionDetailsModal'
 import { Choice, FormError, Modal } from '../components/ui/Controls'
 import { useToast } from '../components/ui/AppToasts'
-import { admissionBatches, admitApplicationSchema, type PreAdmissionDetails, type PreAdmissionListItem } from '../lib/preAdmission'
+import { admissionBatches, admitApplicationSchema, type PreAdmissionListItem } from '../lib/preAdmission'
 
 export const Route = createFileRoute('/_workspace/pre-admissions/')({
   beforeLoad: () => {
@@ -61,29 +61,6 @@ function AdmitStudent({ item, onAdmitted }: { item: PreAdmissionListItem; onAdmi
         <button type="submit" className="ui-button ui-primary" disabled={saving}>{saving ? 'Admitting...' : 'Confirm admission'}</button>
       </div>
     </form>
-  </Modal>
-}
-
-function ApplicationDetails({ item }: { item: PreAdmissionListItem }) {
-  const [open, setOpen] = useState(false)
-  const [application, setApplication] = useState<PreAdmissionDetails>()
-  const [error, setError] = useState('')
-  useEffect(() => {
-    if (!open) return
-    const controller = new AbortController()
-    fetch('/api/pre-admissions?' + new URLSearchParams({ id: item.id }), { signal: controller.signal })
-      .then(async response => {
-        const result = await response.json()
-        if (!response.ok) throw new Error(result.error || 'Could not load the application.')
-        setApplication(result.application)
-      })
-      .catch(cause => { if (!controller.signal.aborted) setError(cause.message) })
-    return () => controller.abort()
-  }, [open, item.id])
-  return <Modal open={open} onOpenChange={value => { setOpen(value); setError(''); setApplication(undefined) }}
-    title={item.fullName} description="Pre admission application" wide
-    trigger={<button type="button" className="ui-button" aria-label={'View application for ' + item.fullName}>View</button>}>
-    {error ? <FormError>{error}</FormError> : application ? <PreAdmissionRecord application={application} /> : <p className="mt-5" role="status">Loading application...</p>}
   </Modal>
 }
 
@@ -144,7 +121,8 @@ function PreAdmissionList() {
               <td className="px-4 py-3">{item.admittedAt ? item.admissionBatch : 'Pending'}</td>
               <td className="whitespace-nowrap px-4 py-3">{new Date(item.createdAt).toLocaleDateString('en-IN')}</td>
               <td className="px-4 py-3"><div className="flex items-center gap-2">
-                <ApplicationDetails item={item} />
+                <PreAdmissionDetailsModal id={item.id} name={item.fullName}
+                  trigger={<button type="button" className="ui-button" aria-label={'View application for ' + item.fullName}>View</button>} />
                 {item.admittedAt ? <span className="text-sm font-medium text-emerald-600">Admitted</span> :
                   <AdmitStudent item={item} onAdmitted={admissionBatch => setItems(previous => previous.map(row =>
                     row.id === item.id ? { ...row, admissionBatch, admittedAt: new Date().toISOString() } : row))} />}
