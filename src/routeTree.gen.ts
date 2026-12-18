@@ -9,21 +9,19 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as IndexRouteImport } from './routes/index'
-import { Route as ImportRouteImport } from './routes/import'
+import { Route as WorkspaceRouteImport } from './routes/_workspace'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as ReportRouteImport } from './routes/report'
-import { Route as StudentsRouteImport } from './routes/students'
+import { Route as WorkspaceIndexRouteImport } from './routes/_workspace.index'
+import { Route as WorkspaceStudentsRouteImport } from './routes/_workspace.students'
 import { Route as AdminLoginRouteImport } from './routes/admin/login'
+import { Route as WorkspacePreAdmissionsIndexRouteImport } from './routes/_workspace.pre-admissions.index'
+import { Route as WorkspacePreAdmissionsNewRouteImport } from './routes/_workspace.pre-admissions.new'
+import { Route as WorkspacePreEvaluationStudentIdRouteImport } from './routes/_workspace.pre-evaluation.$studentId'
+import { Route as WorkspaceProgramSectionRouteImport } from './routes/_workspace.program.$section'
 
-const IndexRoute = IndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ImportRoute = ImportRouteImport.update({
-  id: '/import',
-  path: '/import',
+const WorkspaceRoute = WorkspaceRouteImport.update({
+  id: '/_workspace',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LoginRoute = LoginRouteImport.update({
@@ -36,81 +34,131 @@ const ReportRoute = ReportRouteImport.update({
   path: '/report',
   getParentRoute: () => rootRouteImport,
 } as any)
-const StudentsRoute = StudentsRouteImport.update({
+const WorkspaceIndexRoute = WorkspaceIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => WorkspaceRoute,
+} as any)
+const WorkspaceStudentsRoute = WorkspaceStudentsRouteImport.update({
   id: '/students',
   path: '/students',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => WorkspaceRoute,
 } as any)
 const AdminLoginRoute = AdminLoginRouteImport.update({
   id: '/admin/login',
   path: '/admin/login',
   getParentRoute: () => rootRouteImport,
 } as any)
+const WorkspacePreAdmissionsIndexRoute =
+  WorkspacePreAdmissionsIndexRouteImport.update({
+    id: '/pre-admissions/',
+    path: '/pre-admissions/',
+    getParentRoute: () => WorkspaceRoute,
+  } as any)
+const WorkspacePreAdmissionsNewRoute =
+  WorkspacePreAdmissionsNewRouteImport.update({
+    id: '/pre-admissions/new',
+    path: '/pre-admissions/new',
+    getParentRoute: () => WorkspaceRoute,
+  } as any)
+const WorkspacePreEvaluationStudentIdRoute =
+  WorkspacePreEvaluationStudentIdRouteImport.update({
+    id: '/pre-evaluation/$studentId',
+    path: '/pre-evaluation/$studentId',
+    getParentRoute: () => WorkspaceRoute,
+  } as any)
+const WorkspaceProgramSectionRoute = WorkspaceProgramSectionRouteImport.update({
+  id: '/program/$section',
+  path: '/program/$section',
+  getParentRoute: () => WorkspaceRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof IndexRoute
-  '/import': typeof ImportRoute
+  '/': typeof WorkspaceIndexRoute
   '/login': typeof LoginRoute
   '/report': typeof ReportRoute
-  '/students': typeof StudentsRoute
+  '/students': typeof WorkspaceStudentsRoute
   '/admin/login': typeof AdminLoginRoute
+  '/pre-admissions/new': typeof WorkspacePreAdmissionsNewRoute
+  '/pre-evaluation/$studentId': typeof WorkspacePreEvaluationStudentIdRoute
+  '/program/$section': typeof WorkspaceProgramSectionRoute
+  '/pre-admissions/': typeof WorkspacePreAdmissionsIndexRoute
 }
 export interface FileRoutesByTo {
-  '/': typeof IndexRoute
-  '/import': typeof ImportRoute
   '/login': typeof LoginRoute
   '/report': typeof ReportRoute
-  '/students': typeof StudentsRoute
+  '/students': typeof WorkspaceStudentsRoute
   '/admin/login': typeof AdminLoginRoute
+  '/': typeof WorkspaceIndexRoute
+  '/pre-admissions/new': typeof WorkspacePreAdmissionsNewRoute
+  '/pre-evaluation/$studentId': typeof WorkspacePreEvaluationStudentIdRoute
+  '/program/$section': typeof WorkspaceProgramSectionRoute
+  '/pre-admissions': typeof WorkspacePreAdmissionsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
-  '/': typeof IndexRoute
-  '/import': typeof ImportRoute
+  '/_workspace': typeof WorkspaceRouteWithChildren
   '/login': typeof LoginRoute
   '/report': typeof ReportRoute
-  '/students': typeof StudentsRoute
+  '/_workspace/students': typeof WorkspaceStudentsRoute
   '/admin/login': typeof AdminLoginRoute
+  '/_workspace/': typeof WorkspaceIndexRoute
+  '/_workspace/pre-admissions/new': typeof WorkspacePreAdmissionsNewRoute
+  '/_workspace/pre-evaluation/$studentId': typeof WorkspacePreEvaluationStudentIdRoute
+  '/_workspace/program/$section': typeof WorkspaceProgramSectionRoute
+  '/_workspace/pre-admissions/': typeof WorkspacePreAdmissionsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/import' | '/login' | '/report' | '/students' | '/admin/login'
-  fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/import' | '/login' | '/report' | '/students' | '/admin/login'
-  id:
-    | '__root__'
     | '/'
-    | '/import'
     | '/login'
     | '/report'
     | '/students'
     | '/admin/login'
+    | '/pre-admissions/new'
+    | '/pre-evaluation/$studentId'
+    | '/program/$section'
+    | '/pre-admissions/'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/login'
+    | '/report'
+    | '/students'
+    | '/admin/login'
+    | '/'
+    | '/pre-admissions/new'
+    | '/pre-evaluation/$studentId'
+    | '/program/$section'
+    | '/pre-admissions'
+  id:
+    | '__root__'
+    | '/_workspace'
+    | '/login'
+    | '/report'
+    | '/_workspace/students'
+    | '/admin/login'
+    | '/_workspace/'
+    | '/_workspace/pre-admissions/new'
+    | '/_workspace/pre-evaluation/$studentId'
+    | '/_workspace/program/$section'
+    | '/_workspace/pre-admissions/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  IndexRoute: typeof IndexRoute
-  ImportRoute: typeof ImportRoute
+  WorkspaceRoute: typeof WorkspaceRouteWithChildren
   LoginRoute: typeof LoginRoute
   ReportRoute: typeof ReportRoute
-  StudentsRoute: typeof StudentsRoute
   AdminLoginRoute: typeof AdminLoginRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/': {
-      id: '/'
-      path: '/'
+    '/_workspace': {
+      id: '/_workspace'
+      path: ''
       fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/import': {
-      id: '/import'
-      path: '/import'
-      fullPath: '/import'
-      preLoaderRoute: typeof ImportRouteImport
+      preLoaderRoute: typeof WorkspaceRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/login': {
@@ -127,12 +175,19 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ReportRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/students': {
-      id: '/students'
+    '/_workspace/': {
+      id: '/_workspace/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof WorkspaceIndexRouteImport
+      parentRoute: typeof WorkspaceRoute
+    }
+    '/_workspace/students': {
+      id: '/_workspace/students'
       path: '/students'
       fullPath: '/students'
-      preLoaderRoute: typeof StudentsRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof WorkspaceStudentsRouteImport
+      parentRoute: typeof WorkspaceRoute
     }
     '/admin/login': {
       id: '/admin/login'
@@ -141,15 +196,63 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminLoginRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_workspace/pre-admissions/': {
+      id: '/_workspace/pre-admissions/'
+      path: '/pre-admissions'
+      fullPath: '/pre-admissions/'
+      preLoaderRoute: typeof WorkspacePreAdmissionsIndexRouteImport
+      parentRoute: typeof WorkspaceRoute
+    }
+    '/_workspace/pre-admissions/new': {
+      id: '/_workspace/pre-admissions/new'
+      path: '/pre-admissions/new'
+      fullPath: '/pre-admissions/new'
+      preLoaderRoute: typeof WorkspacePreAdmissionsNewRouteImport
+      parentRoute: typeof WorkspaceRoute
+    }
+    '/_workspace/pre-evaluation/$studentId': {
+      id: '/_workspace/pre-evaluation/$studentId'
+      path: '/pre-evaluation/$studentId'
+      fullPath: '/pre-evaluation/$studentId'
+      preLoaderRoute: typeof WorkspacePreEvaluationStudentIdRouteImport
+      parentRoute: typeof WorkspaceRoute
+    }
+    '/_workspace/program/$section': {
+      id: '/_workspace/program/$section'
+      path: '/program/$section'
+      fullPath: '/program/$section'
+      preLoaderRoute: typeof WorkspaceProgramSectionRouteImport
+      parentRoute: typeof WorkspaceRoute
+    }
   }
 }
 
+interface WorkspaceRouteChildren {
+  WorkspaceStudentsRoute: typeof WorkspaceStudentsRoute
+  WorkspaceIndexRoute: typeof WorkspaceIndexRoute
+  WorkspacePreAdmissionsNewRoute: typeof WorkspacePreAdmissionsNewRoute
+  WorkspacePreEvaluationStudentIdRoute: typeof WorkspacePreEvaluationStudentIdRoute
+  WorkspaceProgramSectionRoute: typeof WorkspaceProgramSectionRoute
+  WorkspacePreAdmissionsIndexRoute: typeof WorkspacePreAdmissionsIndexRoute
+}
+
+const WorkspaceRouteChildren: WorkspaceRouteChildren = {
+  WorkspaceStudentsRoute: WorkspaceStudentsRoute,
+  WorkspaceIndexRoute: WorkspaceIndexRoute,
+  WorkspacePreAdmissionsNewRoute: WorkspacePreAdmissionsNewRoute,
+  WorkspacePreEvaluationStudentIdRoute: WorkspacePreEvaluationStudentIdRoute,
+  WorkspaceProgramSectionRoute: WorkspaceProgramSectionRoute,
+  WorkspacePreAdmissionsIndexRoute: WorkspacePreAdmissionsIndexRoute,
+}
+
+const WorkspaceRouteWithChildren = WorkspaceRoute._addFileChildren(
+  WorkspaceRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
-  IndexRoute: IndexRoute,
-  ImportRoute: ImportRoute,
+  WorkspaceRoute: WorkspaceRouteWithChildren,
   LoginRoute: LoginRoute,
   ReportRoute: ReportRoute,
-  StudentsRoute: StudentsRoute,
   AdminLoginRoute: AdminLoginRoute,
 }
 export const routeTree = rootRouteImport

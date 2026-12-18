@@ -1,15 +1,20 @@
+import { useToast } from './ui/AppToasts'
+import { Link } from '@tanstack/react-router'
+import { PageHeading } from './ui/Workspace'
+import { Choice, FormError, Modal } from './ui/Controls'
+import { DatePicker } from './ui/DatePicker'
+import { assignmentSchema, formError } from '../lib/formSchemas'
+import { useCampusTheme } from './ui/Theme'
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from '@tanstack/react-router';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'motion/react';
 import {
   Users,
-  // Bell,
   BookOpen,
   Briefcase,
   Folder,
   Video,
   LifeBuoy,
-  FileJson,
   Plus,
   ChevronRight,
   TrendingUp,
@@ -17,7 +22,6 @@ import {
   Clock,
   GraduationCap,
   X,
-  Sparkles,
   BarChart3,
   Layers,
   ArrowUpRight,
@@ -34,7 +38,8 @@ import {
 } from 'recharts';
 import StudentDashboard, { LoggedInStudent } from './StudentDashboard';
 import AdminNavbar from './AdminNavbar';
-import AdminSidebar, { type AdminSection } from './AdminSidebar';
+import { useStaffWorkspace } from './StaffWorkspaceContext';
+import type { AdminSection } from './AdminSidebar';
 import AdminTicketDesk from './AdminTicketDesk';
 import AdminAnnouncementDesk from './AdminAnnouncementDesk';
 import NotificationCenter from './NotificationCenter';
@@ -232,24 +237,19 @@ interface ModernCardProps {
 
 const ModernCard: React.FC<ModernCardProps> = ({ title, value, change, icon: Icon, subtitle, highlightColor = '#ed143d', onClick }) => {
   return (
-    <div
+    <button type="button"
       onClick={onClick}
-      className="kpi-card group relative cursor-pointer overflow-hidden rounded-2xl border border-slate-800 bg-slate-900 p-6 shadow-xl"
+      className="kpi-card group relative overflow-hidden rounded-xl border border-line bg-panel p-5 text-left"
     >
-      <div 
-        className="kpi-glow pointer-events-none absolute -right-10 -top-10 h-32 w-32 rounded-full opacity-10 blur-2xl"
-        style={{ backgroundColor: highlightColor }}
-      />
-
       <div className="flex items-center justify-between mb-4">
-        <span className="text-slate-400 text-sm font-medium tracking-wide">{title}</span>
-        <div className="kpi-icon rounded-xl bg-slate-800/80 p-3 text-[#ed143d]">
+        <span className="text-muted text-sm font-medium tracking-wide">{title}</span>
+        <div className="kpi-icon rounded-xl bg-subtle/80 p-3 text-[#ed143d]">
           <Icon className="w-5 h-5" />
         </div>
       </div>
 
       <div className="flex items-baseline space-x-3 mb-2">
-        <span className="text-3xl font-extrabold text-white tracking-tight">{value}</span>
+        <span className="text-3xl font-extrabold text-ink tracking-tight">{value}</span>
         {change && (
           <span className="inline-flex items-center text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
             <TrendingUp className="w-3 h-3 mr-1" />
@@ -258,23 +258,18 @@ const ModernCard: React.FC<ModernCardProps> = ({ title, value, change, icon: Ico
         )}
       </div>
 
-      <p className="text-xs text-slate-400 flex items-center justify-between">
+      <p className="text-xs text-muted flex items-center justify-between">
         <span>{subtitle}</span>
-        <ArrowUpRight className="kpi-arrow h-4 w-4 text-slate-500" />
+        <ArrowUpRight className="kpi-arrow h-4 w-4 text-muted" />
       </p>
-    </div>
+    </button>
   );
 };
 
 export default function Dashboard() {
   const navigate = useNavigate();
-  const [theme, setTheme] = useState<string>('light');
-  const [activeTab, setActiveTab] = useState<string>(() => {
-    if (typeof window === 'undefined') return 'dashboard';
-    const requestedTab = sessionStorage.getItem('admin-active-tab');
-    const validTabs = ['dashboard', 'assignments', 'classes', 'internships', 'projects', 'tickets', 'internship', 'announcements'];
-    return requestedTab && validTabs.includes(requestedTab) ? requestedTab : 'dashboard';
-  });
+  const theme = useCampusTheme()
+  const { activeTab, setActiveTab, toggleNavigation, setTicketCount } = useStaffWorkspace()
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [loading, setLoading] = useState(true);
   const [students, setStudents] = useState<Student[]>([]);
@@ -283,6 +278,7 @@ export default function Dashboard() {
   const [projects, setProjects] = useState<Project[]>([]);
   const [classes, setClasses] = useState<ClassItem[]>([]);
   const [tickets, setTickets] = useState<Ticket[]>([]);
+  useEffect(() => { setTicketCount(tickets.filter(ticket => ticket.status === 'Open').length) }, [tickets, setTicketCount]);
   const [chartData, setChartData] = useState<ChartRow[]>([]);
   const [categoryPieData, setCategoryPieData] = useState<PieEntry[]>([]);
   const [pendingVerifications, setPendingVerifications] = useState(0);
@@ -290,19 +286,15 @@ export default function Dashboard() {
   const [ticketStats, setTicketStats] = useState({ open: 0, inProgress: 0, urgent: 0 });
   const [openCounts, setOpenCounts] = useState({ support: 0, academic: 0 });
   const [currentStudent, setCurrentStudent] = useState<LoggedInStudent | null>(null);
-  const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   // Modal State
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
-  const [modalType, setModalType] = useState<string>('');
-  const [notification, setNotification] = useState<string | null>(null);
+  const [assignmentError, setAssignmentError] = useState('');
+  const [savingAssignment, setSavingAssignment] = useState(false);
+  const showToast = useToast()
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
-      const savedTheme = localStorage.getItem('university-theme') || 'light';
-      setTheme(savedTheme);
-      document.documentElement.dataset.theme = savedTheme;
-
       const savedStudent = localStorage.getItem('current-student');
       if (savedStudent) {
         try {
@@ -316,8 +308,8 @@ export default function Dashboard() {
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    const adminKey = localStorage.getItem('admin-key') || '';
-    const adminHeaders = { 'Content-Type': 'application/json', 'x-admin-key': adminKey };
+
+    const adminHeaders = { 'Content-Type': 'application/json' };
 
     async function fetchDashboardData() {
       try {
@@ -372,7 +364,8 @@ export default function Dashboard() {
     fetchDashboardData();
   }, []);
 
-  const handleSignOutStudent = () => {
+  const handleSignOutStudent = async () => {
+    await fetch('/api/auth/logout', { method: 'POST' }).catch(console.error);
     if (typeof window !== 'undefined') {
       localStorage.removeItem('current-student');
     }
@@ -384,23 +377,10 @@ export default function Dashboard() {
     return <StudentDashboard student={currentStudent} onSignOut={handleSignOutStudent} />;
   }
 
-  const toggleTheme = () => {
-    const nextTheme = theme === 'dark' ? 'light' : 'dark';
-    setTheme(nextTheme);
-    if (typeof window !== 'undefined') {
-      document.documentElement.dataset.theme = nextTheme;
-      localStorage.setItem('university-theme', nextTheme);
-    }
-  };
-
   const chartTheme = theme === 'light'
     ? { grid: '#e2e8f0', axis: '#64748b', surface: '#ffffff', border: '#e2e8f0', text: '#0f172a' }
     : { grid: '#1e293b', axis: '#64748b', surface: '#0f172a', border: '#334155', text: '#ffffff' };
 
-  const showToast = (msg: string) => {
-    setNotification(msg);
-    setTimeout(() => setNotification(null), 3000);
-  };
 
   const q = searchQuery.toLowerCase();
   const filteredInternships = q
@@ -419,7 +399,6 @@ export default function Dashboard() {
       label: 'Academics',
       items: [
         { id: 'students', label: 'Students', icon: Users, badge: null },
-        { id: 'import', label: 'Import JSON', icon: FileJson, badge: null },
         { id: 'assignments', label: 'Assignments', icon: BookOpen, badge: assignments.length },
         { id: 'classes', label: 'Classes', icon: Video, badge: null },
       ],
@@ -442,11 +421,11 @@ export default function Dashboard() {
 
   const handleResolveTicket = async (id: string) => {
     if (typeof window !== 'undefined') {
-      const adminKey = localStorage.getItem('admin-key') || '';
+
       try {
         await fetch('/api/support', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'x-admin-key': adminKey },
+          headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ action: 'updateStatus', threadId: id, status: 'resolved', actorName: 'Admin' }),
         });
       } catch { /* optimistic update continues regardless */ }
@@ -460,11 +439,11 @@ export default function Dashboard() {
     if (!cls) return;
     const newStatus = cls.status === 'Live Now' ? 'Completed' : 'Live Now';
     if (typeof window !== 'undefined') {
-      const adminKey = localStorage.getItem('admin-key') || '';
+
       try {
         await fetch('/api/classes', {
           method: 'PUT',
-          headers: { 'Content-Type': 'application/json', 'x-admin-key': adminKey },
+          headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ id, status: newStatus }),
         });
       } catch { /* optimistic update continues regardless */ }
@@ -473,113 +452,50 @@ export default function Dashboard() {
     showToast('Class status updated!');
   };
 
-  const handleAdminNavigation = (id: AdminSection) => {
-    setMobileNavOpen(false);
-    if (id === 'students') navigate({ to: '/students' });
-    else if (id === 'import') navigate({ to: '/import' });
-    else {
-      sessionStorage.setItem('admin-active-tab', id);
-      setActiveTab(id);
-    }
-  };
-
-  const handleAdminSignOut = () => {
-    localStorage.removeItem('staff-session');
-    localStorage.removeItem('current-student');
-    localStorage.removeItem('admin-key');
-    navigate({ to: '/login' });
-  };
-
-  const handleAddSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const formData = new FormData(e.currentTarget);
-    const adminKey = typeof window !== 'undefined' ? localStorage.getItem('admin-key') || '' : '';
-
-    if (modalType === 'student') {
-      // Student import requires the full JSON import flow
-      setIsModalOpen(false);
-      navigate({ to: '/import' });
-      return;
-    } else if (modalType === 'ticket') {
-      // Tickets are submitted by students; switch to ticket desk view
-      setIsModalOpen(false);
-      setActiveTab('tickets');
-      return;
-    } else if (modalType === 'assignment') {
-      const payload = {
-        title: (formData.get('title') as string) || 'New Assignment',
-        course: (formData.get('course') as string) || 'CS-401',
-        deadline: (formData.get('deadline') as string) || '',
-        priority: (formData.get('priority') as string) || 'Medium',
-        total: 50,
-        submitted: 0,
-        status: 'Active',
-      };
-      try {
-        const res = await fetch('/api/assignments', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'x-admin-key': adminKey },
-          body: JSON.stringify(payload),
-        });
-        const data = await res.json();
-        if (data.success && data.assignment) {
-          setAssignments(prev => [mapAssignmentFromDB(data.assignment as Record<string, unknown>), ...prev]);
-          showToast(`Assignment "${payload.title}" created!`);
-        } else {
-          showToast('Failed to save assignment');
-        }
-      } catch {
-        showToast('Network error — could not save assignment');
+  const handleAddSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    if (savingAssignment) return
+    const result = assignmentSchema.safeParse(Object.fromEntries(new FormData(event.currentTarget)))
+    if (!result.success) { setAssignmentError(formError(result.error)); return }
+    setSavingAssignment(true)
+    setAssignmentError('')
+    try {
+      const response = await fetch('/api/assignments', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(result.data),
+      })
+      const data = await response.json()
+      if (!response.ok || !data.assignment) {
+        setAssignmentError(data.error || 'Could not save the assignment.')
+        return
       }
+      setAssignments(previous => [mapAssignmentFromDB(data.assignment), ...previous])
+      setIsModalOpen(false)
+      showToast('Assignment created')
+    } catch {
+      setAssignmentError('Could not save the assignment. Try again.')
+    } finally {
+      setSavingAssignment(false)
     }
-
-    setIsModalOpen(false);
-  };
+  }
 
   return (
-    <div className="h-screen overflow-hidden bg-slate-950 text-slate-100 font-sans selection:bg-[#ed143d] selection:text-white antialiased">
+    <div className="h-screen overflow-hidden bg-canvas text-ink font-sans selection:bg-[#ed143d] selection:text-white antialiased">
       
-      {/* Toast Notification Banner */}
-      <AnimatePresence>
-        {notification && (
-          <motion.div
-            initial={{ opacity: 0, y: -50 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -50 }}
-            className="fixed top-5 right-5 z-50 flex items-center space-x-3 bg-[#ed143d] text-white px-5 py-3 rounded-xl shadow-2xl shadow-[#ed143d]/40 font-medium"
-          >
-            <Sparkles className="w-5 h-5 animate-pulse" />
-            <span>{notification}</span>
-          </motion.div>
-        )}
-      </AnimatePresence>
+
 
       <div className="min-h-full">
 
-        <AdminSidebar
-          activeItem={activeTab as AdminSection}
-          mobileOpen={mobileNavOpen}
-          onNavigate={handleAdminNavigation}
-          onClose={() => setMobileNavOpen(false)}
-          onSignOut={handleAdminSignOut}
-          badges={{
-            tickets: tickets.filter(ticket => ticket.status === 'Open').length,
-          }}
-        />
-
-
-        <main className="h-screen overflow-y-auto bg-slate-950 lg:ml-[260px]">
+        <main className="h-screen overflow-y-auto bg-canvas lg:ml-[260px]">
           
           <AdminNavbar
-            theme={theme}
             searchQuery={searchQuery}
             onSearchChange={setSearchQuery}
-            onToggleNavigation={() => setMobileNavOpen(prev => !prev)}
-            onToggleTheme={toggleTheme}
+            onToggleNavigation={toggleNavigation}
             notificationControl={<NotificationCenter recipientType="ADMIN" />}
           />
 
-          <div className="p-4 sm:p-6 md:p-8 space-y-6 sm:space-y-8 w-full">
+          <div className="workspace-content space-y-6">
 
             {activeTab === 'dashboard' && (
               <motion.div
@@ -588,16 +504,8 @@ export default function Dashboard() {
                 transition={{ duration: 0.3 }}
                 className="space-y-8"
               >
-                <div className="flex flex-col gap-5 py-2 md:flex-row md:items-end md:justify-between">
-                  <div className="max-w-2xl">
-                    <h2 className="text-2xl font-extrabold tracking-tight text-white sm:text-3xl md:text-4xl">
-                      Welcome back, Academic Portal <span aria-hidden="true">👋</span>
-                    </h2>
-                    <p className="mt-2 max-w-xl text-sm leading-6 text-slate-400 md:text-base">
-                      A clear view of today’s students, coursework, placements, and campus activity.
-                    </p>
-                  </div>
-                </div>
+                <PageHeading title="Dashboard" description="Review enrolment, coursework and student support activity."
+                  actions={<Link to="/pre-admissions/new" className="ui-button ui-primary"><Plus size={17} /> Add pre admission</Link>} />
 
                 {(() => {
                   const verifiedCount = students.length - pendingVerifications;
@@ -605,7 +513,7 @@ export default function Dashboard() {
                   return (
                     <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6">
                       <ModernCard
-                        title="TOTAL STUDENTS"
+                        title="Total students"
                         value={loading ? '—' : students.length.toLocaleString()}
                         change={undefined}
                         icon={Users}
@@ -614,7 +522,7 @@ export default function Dashboard() {
                         onClick={() => navigate({ to: '/students' })}
                       />
                       <ModernCard
-                        title="PENDING VERIFICATION"
+                        title="Pending verification"
                         value={loading ? '—' : pendingVerifications}
                         change={undefined}
                         icon={UserPlus}
@@ -623,7 +531,7 @@ export default function Dashboard() {
                         onClick={() => navigate({ to: '/students' })}
                       />
                       <ModernCard
-                        title="ACADEMIC CHATS"
+                        title="Academic chats"
                         value={loading ? '—' : openCounts.academic}
                         change={undefined}
                         icon={BookOpen}
@@ -632,7 +540,7 @@ export default function Dashboard() {
                         onClick={() => setActiveTab('assignments')}
                       />
                       <ModernCard
-                        title="OPEN SUPPORT TICKETS"
+                        title="Open support tickets"
                         value={loading ? '—' : openCounts.support}
                         change={ticketStats.urgent > 0 ? `${ticketStats.urgent} Urgent` : ticketStats.inProgress > 0 ? `${ticketStats.inProgress} In Progress` : undefined}
                         icon={LifeBuoy}
@@ -645,26 +553,21 @@ export default function Dashboard() {
                 })()}
 
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                  <div className="lg:col-span-2 overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/80 shadow-xl backdrop-blur-xl">
-                    <div className="flex flex-col gap-3 border-b border-slate-800 p-6 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="lg:col-span-2 overflow-hidden rounded-2xl border border-line bg-panel/80 shadow-sm backdrop-blur-xl">
+                    <div className="flex flex-col gap-3 border-b border-line p-6 sm:flex-row sm:items-center sm:justify-between">
                       <div>
-                        <h3 className="text-lg font-bold text-white flex items-center space-x-2">
+                        <h3 className="text-lg font-bold text-ink flex items-center space-x-2">
                           <Activity className="w-5 h-5 text-[#ed143d]" />
                           <span>Campus Performance & Engagement</span>
                         </h3>
-                        <p className="mt-1 text-xs text-slate-400">Six-month academic health and engagement summary</p>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <span className="rounded-full border border-[#ed143d]/30 bg-[#ed143d]/10 px-3 py-1 text-xs font-semibold text-[#ed143d]">
-                          Live data
-                        </span>
+                        <p className="mt-1 text-xs text-muted">Six-month academic health and engagement summary</p>
                       </div>
                     </div>
 
                     <div className="overflow-x-auto">
-                      <table className="w-full min-w-[680px] border-collapse text-left">
+                      <table className="w-full min-w-[520px] border-collapse text-left">
                         <thead>
-                          <tr className="bg-slate-900 border-b-2 border-slate-700 text-sm font-bold uppercase tracking-[0.14em] text-slate-100">
+                          <tr className="border-b border-line text-xs font-semibold text-muted">
                             <th className="px-6 py-4">Period</th>
                             <th className="px-4 py-4">New Students</th>
                             <th className="px-4 py-4">Assignments</th>
@@ -672,16 +575,16 @@ export default function Dashboard() {
                             <th className="px-6 py-4 text-right">Health</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-slate-800/60">
+                        <tbody className="divide-y divide-line/60">
                           {loading ? (
                             <tr>
-                              <td colSpan={5} className="px-6 py-10 text-center text-sm text-slate-500">
+                              <td colSpan={5} className="px-6 py-10 text-center text-sm text-muted">
                                 Loading campus data…
                               </td>
                             </tr>
                           ) : chartData.length === 0 ? (
                             <tr>
-                              <td colSpan={5} className="px-6 py-10 text-center text-sm text-slate-500">
+                              <td colSpan={5} className="px-6 py-10 text-center text-sm text-muted">
                                 No monthly data yet — data appears as students and activity are recorded.
                               </td>
                             </tr>
@@ -696,28 +599,28 @@ export default function Dashboard() {
                             const barWidth = Math.round((row.enrollments / maxEnrollments) * 100);
 
                             return (
-                              <tr key={`${row.month}-${row.year}`} className="group transition-colors hover:bg-slate-800/40">
+                              <tr key={`${row.month}-${row.year}`} className="group transition-colors hover:bg-subtle/40">
                                 <td className="px-6 py-4">
                                   <div className="flex items-center gap-3">
-                                    <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-800 text-xs font-extrabold text-white transition-colors group-hover:bg-[#ed143d]">
+                                    <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-subtle text-xs font-extrabold text-white transition-colors group-hover:bg-[#ed143d]">
                                       {row.month}
                                     </span>
                                     <div>
-                                      <p className="text-sm font-semibold text-white">{row.month} {row.year}</p>
-                                      <p className="text-[11px] text-slate-500">Monthly cycle</p>
+                                      <p className="text-sm font-semibold text-ink">{row.month} {row.year}</p>
+                                      <p className="text-[11px] text-muted">Monthly cycle</p>
                                     </div>
                                   </div>
                                 </td>
                                 <td className="px-4 py-4">
                                   <div className="flex items-center gap-3">
-                                    <div className="h-1.5 w-16 overflow-hidden rounded-full bg-slate-800">
+                                    <div className="h-1.5 w-16 overflow-hidden rounded-full bg-subtle">
                                       <div className="h-full rounded-full bg-[#ed143d]" style={{ width: `${barWidth}%` }} />
                                     </div>
-                                    <span className="text-sm font-bold text-white">{row.enrollments}</span>
+                                    <span className="text-sm font-bold text-ink">{row.enrollments}</span>
                                   </div>
                                 </td>
                                 <td className="px-4 py-4">
-                                  <span className="inline-flex items-center gap-1.5 rounded-lg bg-slate-800 px-2.5 py-1 text-xs font-semibold text-slate-300">
+                                  <span className="inline-flex items-center gap-1.5 rounded-lg bg-subtle px-2.5 py-1 text-xs font-semibold text-ink">
                                     <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
                                     {row.assignments} created
                                   </span>
@@ -741,19 +644,19 @@ export default function Dashboard() {
                     </div>
                   </div>
 
-                  <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-6 shadow-xl backdrop-blur-xl flex flex-col justify-between">
+                  <div className="bg-panel/80 border border-line rounded-2xl p-6 shadow-sm backdrop-blur-xl flex flex-col justify-between">
                     <div>
-                      <h3 className="text-lg font-bold text-white mb-1 flex items-center space-x-2">
+                      <h3 className="text-lg font-bold text-ink mb-1 flex items-center space-x-2">
                         <Layers className="w-5 h-5 text-[#ed143d]" />
                         <span>Department Distribution</span>
                       </h3>
-                      <p className="text-xs text-slate-400 mb-4">Enrollment by major specialization</p>
+                      <p className="text-xs text-muted mb-4">Enrollment by major specialization</p>
                       
                       <div className="h-48 w-full flex items-center justify-center">
                         {loading ? (
-                          <p className="text-xs text-slate-500">Loading…</p>
+                          <p className="text-xs text-muted">Loading…</p>
                         ) : categoryPieData.length === 0 ? (
-                          <p className="text-xs text-slate-500">No enrollment data yet</p>
+                          <p className="text-xs text-muted">No enrollment data yet</p>
                         ) : (
                           <ResponsiveContainer width="100%" height="100%">
                             <PieChart>
@@ -785,9 +688,9 @@ export default function Dashboard() {
                         <div key={i} className="flex items-center justify-between text-xs">
                           <div className="flex items-center space-x-2">
                             <span className="w-3 h-3 rounded-full" style={{ backgroundColor: cat.color }}></span>
-                            <span className="text-slate-300 font-medium">{cat.name}</span>
+                            <span className="text-ink font-medium">{cat.name}</span>
                           </div>
-                          <span className="text-slate-400 font-mono">{cat.value}%</span>
+                          <span className="text-muted font-mono">{cat.value}%</span>
                         </div>
                       ))}
                     </div>
@@ -795,9 +698,9 @@ export default function Dashboard() {
                 </div>
 
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                  <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-6 shadow-xl">
+                  <div className="bg-panel/80 border border-line rounded-2xl p-6 shadow-sm">
                     <div className="flex items-center justify-between mb-4">
-                      <h3 className="text-base font-bold text-white flex items-center space-x-2">
+                      <h3 className="text-base font-bold text-ink flex items-center space-x-2">
                         <Video className="w-5 h-5 text-[#ed143d]" />
                         <span>Today's Live Classes</span>
                       </h3>
@@ -808,18 +711,18 @@ export default function Dashboard() {
 
                     <div className="space-y-3">
                       {loading ? (
-                        <p className="text-xs text-slate-500 py-4 text-center">Loading classes…</p>
+                        <p className="text-xs text-muted py-4 text-center">Loading classes…</p>
                       ) : classes.length === 0 ? (
-                        <p className="text-xs text-slate-500 py-4 text-center">No classes scheduled. Add one in the Classes tab.</p>
+                        <p className="text-xs text-muted py-4 text-center">No classes scheduled. Add one in the Classes tab.</p>
                       ) : classes.slice(0, 3).map((cls) => (
-                        <div key={cls.id} className="p-3.5 bg-slate-950/60 border border-slate-800/80 rounded-xl flex flex-col xs:flex-row sm:items-center justify-between gap-3">
+                        <div key={cls.id} className="p-3.5 bg-canvas/60 border border-line/80 rounded-xl flex flex-col xs:flex-row sm:items-center justify-between gap-3">
                           <div className="flex items-center space-x-3 min-w-0">
-                            <div className={`p-2.5 rounded-lg shrink-0 ${cls.status === 'Live Now' ? 'bg-[#ed143d]/20 text-[#ed143d] animate-pulse' : 'bg-slate-800 text-slate-400'}`}>
+                            <div className={`p-2.5 rounded-lg shrink-0 ${cls.status === 'Live Now' ? 'bg-[#ed143d]/20 text-[#ed143d] animate-pulse' : 'bg-subtle text-muted'}`}>
                               <Video className="w-4 h-4" />
                             </div>
                             <div className="min-w-0">
-                              <p className="text-sm font-semibold text-white truncate">{cls.title}</p>
-                              <p className="text-xs text-slate-400 truncate">{cls.instructor} • {cls.time}</p>
+                              <p className="text-sm font-semibold text-ink truncate">{cls.title}</p>
+                              <p className="text-xs text-muted truncate">{cls.instructor} • {cls.time}</p>
                             </div>
                           </div>
                           <button
@@ -827,7 +730,7 @@ export default function Dashboard() {
                             className={`shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all self-end xs:self-auto ${
                               cls.status === 'Live Now'
                                 ? 'bg-[#ed143d] text-white shadow-md shadow-[#ed143d]/30'
-                                : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                                : 'bg-subtle text-ink hover:bg-subtle'
                             }`}
                           >
                             {cls.status === 'Live Now' ? 'Join Stream' : cls.status}
@@ -837,9 +740,9 @@ export default function Dashboard() {
                     </div>
                   </div>
 
-                  <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-6 shadow-xl">
+                  <div className="bg-panel/80 border border-line rounded-2xl p-6 shadow-sm">
                     <div className="flex items-center justify-between mb-4">
-                      <h3 className="text-base font-bold text-white flex items-center space-x-2">
+                      <h3 className="text-base font-bold text-ink flex items-center space-x-2">
                         <LifeBuoy className="w-5 h-5 text-[#ed143d]" />
                         <span>Recent Support Tickets</span>
                       </h3>
@@ -850,26 +753,26 @@ export default function Dashboard() {
 
                     <div className="space-y-3">
                       {loading ? (
-                        <p className="text-xs text-slate-500 py-4 text-center">Loading tickets…</p>
+                        <p className="text-xs text-muted py-4 text-center">Loading tickets…</p>
                       ) : tickets.length === 0 ? (
-                        <p className="text-xs text-slate-500 py-4 text-center">No support tickets yet.</p>
+                        <p className="text-xs text-muted py-4 text-center">No support tickets yet.</p>
                       ) : tickets.slice(0, 3).map((tck) => (
-                        <div key={tck.id} className="p-3.5 bg-slate-950/60 border border-slate-800/80 rounded-xl flex flex-col xs:flex-row xs:items-center justify-between gap-3">
+                        <div key={tck.id} className="p-3.5 bg-canvas/60 border border-line/80 rounded-xl flex flex-col xs:flex-row xs:items-center justify-between gap-3">
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-2 min-w-0">
                               <span className={`shrink-0 px-2 py-0.5 rounded text-[10px] font-bold ${
-                                tck.priority === 'Urgent' ? 'bg-rose-500/20 text-rose-400 border border-rose-500/30' : 'bg-slate-800 text-slate-400'
+                                tck.priority === 'Urgent' ? 'bg-rose-500/20 text-rose-400 border border-rose-500/30' : 'bg-subtle text-muted'
                               }`}>
                                 {tck.priority}
                               </span>
-                              <p className="text-sm font-semibold text-white truncate">{tck.subject}</p>
+                              <p className="text-sm font-semibold text-ink truncate">{tck.subject}</p>
                             </div>
-                            <p className="text-xs text-slate-400 mt-1 truncate">By {tck.user} • {tck.time}</p>
+                            <p className="text-xs text-muted mt-1 truncate">By {tck.user} • {tck.time}</p>
                           </div>
                           {tck.status !== 'Resolved' ? (
                             <button
                               onClick={() => handleResolveTicket(tck.id)}
-                              className="shrink-0 px-3 py-1 bg-slate-800 hover:bg-emerald-600 hover:text-white text-slate-300 rounded-lg text-xs font-medium transition-all self-end xs:self-auto"
+                              className="shrink-0 px-3 py-1 bg-subtle hover:bg-emerald-600 hover:text-white text-ink rounded-lg text-xs font-medium transition-all self-end xs:self-auto"
                             >
                               Resolve
                             </button>
@@ -891,44 +794,44 @@ export default function Dashboard() {
             {activeTab === 'internships' && (
               <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="space-y-6">
                 <div>
-                  <h2 className="text-2xl font-bold text-white">Internship & Recruitment Portal</h2>
-                  <p className="text-slate-400 text-sm">Corporate partner opportunities and student placement status.</p>
+                  <h2 className="text-2xl font-bold text-ink">Internship & Recruitment Portal</h2>
+                  <p className="text-muted text-sm">Corporate partner opportunities and student placement status.</p>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-6">
                   {loading ? (
-                    <div className="col-span-2 py-16 text-center text-sm text-slate-500">Loading internships…</div>
+                    <div className="col-span-2 py-16 text-center text-sm text-muted">Loading internships…</div>
                   ) : filteredInternships.length === 0 ? (
                     <div className="col-span-2 py-16 text-center">
-                      <Briefcase className="mx-auto mb-3 h-9 w-9 text-slate-700" />
-                      <p className="font-semibold text-slate-400">No internship listings yet</p>
-                      <p className="mt-1 text-xs text-slate-600">Listings added via the API will appear here.</p>
+                      <Briefcase className="mx-auto mb-3 h-9 w-9 text-muted" />
+                      <p className="font-semibold text-muted">No internship listings yet</p>
+                      <p className="mt-1 text-xs text-muted">Listings added via the API will appear here.</p>
                     </div>
                   ) : filteredInternships.map((intern) => (
-                    <div key={intern.id} className="bg-slate-900/90 border border-slate-800 rounded-2xl p-6 shadow-xl flex flex-col justify-between hover:border-[#ed143d]/40 transition-all">
+                    <div key={intern.id} className="bg-panel/90 border border-line rounded-2xl p-6 shadow-sm flex flex-col justify-between hover:border-[#ed143d]/40 transition-all">
                       <div>
                         <div className="flex items-center space-x-3 mb-4">
-                          <div className="w-12 h-12 rounded-xl bg-slate-800 flex items-center justify-center text-2xl border border-slate-700">
+                          <div className="w-12 h-12 rounded-xl bg-subtle flex items-center justify-center text-2xl border border-line">
                             {intern.logo}
                           </div>
                           <div>
-                            <h3 className="font-bold text-white text-base">{intern.company}</h3>
-                            <p className="text-xs text-slate-400">{intern.location}</p>
+                            <h3 className="font-bold text-ink text-base">{intern.company}</h3>
+                            <p className="text-xs text-muted">{intern.location}</p>
                           </div>
                         </div>
 
-                        <h4 className="text-lg font-bold text-white mb-2">{intern.role}</h4>
+                        <h4 className="text-lg font-bold text-ink mb-2">{intern.role}</h4>
                         <div className="flex items-center space-x-3 text-xs mb-4">
                           <span className="px-2.5 py-1 rounded-lg bg-emerald-500/10 text-emerald-400 font-mono font-bold border border-emerald-500/20">
                             {intern.stipend}
                           </span>
-                          <span className="text-slate-400">{intern.applicants} Applicants</span>
+                          <span className="text-muted">{intern.applicants} Applicants</span>
                         </div>
                       </div>
 
-                      <div className="pt-4 border-t border-slate-800 flex items-center justify-between">
+                      <div className="pt-4 border-t border-line flex items-center justify-between">
                         <span className="text-xs text-[#ed143d] font-semibold">{intern.status}</span>
-                        <button className="px-3.5 py-1.5 bg-slate-800 hover:bg-[#ed143d] text-white rounded-xl text-xs font-semibold transition-all">
+                        <button className="px-3.5 py-1.5 bg-subtle hover:bg-[#ed143d] text-white rounded-xl text-xs font-semibold transition-all">
                           Apply / Refer
                         </button>
                       </div>
@@ -942,43 +845,43 @@ export default function Dashboard() {
             {activeTab === 'classes' && (
               <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="space-y-6">
                 <div>
-                  <h2 className="text-xl sm:text-2xl font-bold text-white">Live Classes & Timetable</h2>
-                  <p className="text-slate-400 text-xs sm:text-sm mt-0.5">Interactive schedules and direct virtual classroom launchers.</p>
+                  <h2 className="text-xl sm:text-2xl font-bold text-ink">Live Classes & Timetable</h2>
+                  <p className="text-muted text-xs sm:text-sm mt-0.5">Interactive schedules and direct virtual classroom launchers.</p>
                 </div>
 
                 <div className="grid grid-cols-1 gap-4">
                   {loading ? (
-                    <div className="py-16 text-center text-sm text-slate-500">Loading classes…</div>
+                    <div className="py-16 text-center text-sm text-muted">Loading classes…</div>
                   ) : filteredClasses.length === 0 ? (
                     <div className="py-16 text-center">
-                      <Video className="mx-auto mb-3 h-9 w-9 text-slate-700" />
-                      <p className="font-semibold text-slate-400">No classes scheduled</p>
-                      <p className="mt-1 text-xs text-slate-600">Classes added via the API will appear here.</p>
+                      <Video className="mx-auto mb-3 h-9 w-9 text-muted" />
+                      <p className="font-semibold text-muted">No classes scheduled</p>
+                      <p className="mt-1 text-xs text-muted">Classes added via the API will appear here.</p>
                     </div>
                   ) : filteredClasses.map((cls) => (
-                    <div key={cls.id} className="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                    <div key={cls.id} className="bg-panel border border-line rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                       <div className="flex items-start sm:items-center space-x-3 sm:space-x-4 min-w-0">
-                        <div className={`p-3 rounded-xl shrink-0 ${cls.status === 'Live Now' ? 'bg-[#ed143d] text-white shadow-lg shadow-[#ed143d]/40' : 'bg-slate-800 text-slate-400'}`}>
+                        <div className={`p-3 rounded-xl shrink-0 ${cls.status === 'Live Now' ? 'bg-[#ed143d] text-white shadow-lg shadow-[#ed143d]/40' : 'bg-subtle text-muted'}`}>
                           <Video className="w-5 h-5 sm:w-6 sm:h-6" />
                         </div>
                         <div className="min-w-0">
                           <div className="flex items-center space-x-2">
                             <span className="text-xs font-mono text-[#ed143d] font-bold">{cls.code}</span>
-                            <span className="text-xs text-slate-500">• {cls.room}</span>
+                            <span className="text-xs text-muted">• {cls.room}</span>
                           </div>
-                          <h3 className="text-sm sm:text-base font-bold text-white mt-0.5 leading-snug">{cls.title}</h3>
-                          <p className="text-xs text-slate-400 mt-1 truncate">Instructor: {cls.instructor} • Enrolled: {cls.students} Students</p>
+                          <h3 className="text-sm sm:text-base font-bold text-ink mt-0.5 leading-snug">{cls.title}</h3>
+                          <p className="text-xs text-muted mt-1 truncate">Instructor: {cls.instructor} • Enrolled: {cls.students} Students</p>
                         </div>
                       </div>
 
-                      <div className="flex items-center justify-between sm:justify-end space-x-4 w-full sm:w-auto border-t border-slate-800/80 pt-3 sm:border-0 sm:pt-0">
-                        <span className="text-xs font-mono text-slate-300">{cls.time}</span>
+                      <div className="flex items-center justify-between sm:justify-end space-x-4 w-full sm:w-auto border-t border-line/80 pt-3 sm:border-0 sm:pt-0">
+                        <span className="text-xs font-mono text-ink">{cls.time}</span>
                         <button
                           onClick={() => handleToggleClass(cls.id)}
                           className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${
                             cls.status === 'Live Now'
                               ? 'bg-[#ed143d] text-white shadow-lg shadow-[#ed143d]/30 animate-pulse'
-                              : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                              : 'bg-subtle text-ink hover:bg-subtle'
                           }`}
                         >
                           {cls.status === 'Live Now' ? 'Enter Classroom' : cls.status}
@@ -990,6 +893,30 @@ export default function Dashboard() {
               </motion.div>
             )}
 
+            {activeTab === 'assignments' && (
+              <div className="mb-5 flex justify-end">
+                <Modal open={isModalOpen} onOpenChange={open => { setIsModalOpen(open); setAssignmentError('') }}
+                  title="New assignment" description="Set the course, due date, and priority."
+                  trigger={<button type="button" className="ui-button ui-primary"><Plus size={17} /> New assignment</button>}>
+                  <form className="ui-form" noValidate onSubmit={handleAddSubmit}>
+                    <label htmlFor="assignment-title">Title</label>
+                    <input className="ui-field" id="assignment-title" name="title" required />
+                    <label htmlFor="assignment-course">Course code</label>
+                    <input className="ui-field" id="assignment-course" name="course" required />
+                    <label htmlFor="assignment-deadline">Due date</label>
+                    <DatePicker id="assignment-deadline" name="deadline" label="Due date" required />
+                    <label htmlFor="assignment-priority">Priority</label>
+                    <Choice id="assignment-priority" label="Priority" name="priority" defaultValue="Medium"
+                      options={['Low', 'Medium', 'High', 'Urgent'].map(value => ({ value, label: value }))} />
+                    <FormError>{assignmentError}</FormError>
+                    <div className="ui-dialog-actions">
+                      <button type="button" className="ui-button" onClick={() => setIsModalOpen(false)}>Cancel</button>
+                      <button type="submit" className="ui-button ui-primary" disabled={savingAssignment}>{savingAssignment ? 'Saving…' : 'Save assignment'}</button>
+                    </div>
+                  </form>
+                </Modal>
+              </div>
+            )}
             {(activeTab === 'tickets' || activeTab === 'assignments' || activeTab === 'projects' || activeTab === 'internship') && (
               <AdminTicketDesk
                 key={activeTab}
@@ -997,143 +924,12 @@ export default function Dashboard() {
                 initialStatusFilter="open"
               />
             )}
-            {/* {activeTab === 'announcements' && <AdminAnnouncementDesk />} */}
+            {activeTab === 'announcements' && <AdminAnnouncementDesk />}
 
           </div>
         </main>
       </div>
 
-      <AnimatePresence>
-        {isModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setIsModalOpen(false)}
-              className="absolute inset-0 bg-slate-950/80 backdrop-blur-md"
-            />
-
-            <motion.div
-              initial={{ scale: 0.9, opacity: 0, y: 20 }}
-              animate={{ scale: 1, opacity: 1, y: 0 }}
-              exit={{ scale: 0.9, opacity: 0, y: 20 }}
-              className="relative w-full max-w-lg bg-slate-900 border border-slate-800 rounded-3xl p-4 sm:p-6 shadow-2xl shadow-[#ed143d]/20 z-10 max-h-[90vh] overflow-y-auto"
-            >
-              <div className="flex items-center justify-between pb-4 border-b border-slate-800">
-                <h3 className="text-xl font-bold text-white capitalize">
-                  {modalType === 'student' && 'Register New Student'}
-                  {modalType === 'assignment' && 'Create New Assignment'}
-                  {modalType === 'ticket' && 'Submit Support Ticket'}
-                </h3>
-                <button onClick={() => setIsModalOpen(false)} className="p-2 text-slate-400 hover:text-white rounded-lg">
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-
-              <form onSubmit={handleAddSubmit} className="mt-6 space-y-4">
-                {modalType === 'student' && (
-                  <>
-                    <div>
-                      <label className="text-xs font-semibold text-slate-300">Full Name</label>
-                      <input name="name" required placeholder="e.g. Elena Rostova" className="w-full mt-1.5 p-3 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white focus:border-[#ed143d] focus:outline-none" />
-                    </div>
-                    <div>
-                      <label className="text-xs font-semibold text-slate-300">Email Address</label>
-                      <input name="email" type="email" required placeholder="e.g. elena@edu.io" className="w-full mt-1.5 p-3 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white focus:border-[#ed143d] focus:outline-none" />
-                    </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      <div>
-                        <label className="text-xs font-semibold text-slate-300">Department</label>
-                        <input name="department" defaultValue="Computer Science" className="w-full mt-1.5 p-3 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white focus:border-[#ed143d] focus:outline-none" />
-                      </div>
-                      <div>
-                        <label className="text-xs font-semibold text-slate-300">Target GPA</label>
-                        <input name="gpa" defaultValue="3.85" className="w-full mt-1.5 p-3 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white focus:border-[#ed143d] focus:outline-none" />
-                      </div>
-                    </div>
-                  </>
-                )}
-
-                {modalType === 'assignment' && (
-                  <>
-                    <div>
-                      <label className="text-xs font-semibold text-slate-300">Assignment Title</label>
-                      <input name="title" required placeholder="e.g. Distributed Systems Lab 04" className="w-full mt-1.5 p-3 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white focus:border-[#ed143d] focus:outline-none" />
-                    </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      <div>
-                        <label className="text-xs font-semibold text-slate-300">Course Code</label>
-                        <input name="course" defaultValue="CS-401" className="w-full mt-1.5 p-3 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white focus:border-[#ed143d] focus:outline-none" />
-                      </div>
-                      <div>
-                        <label className="text-xs font-semibold text-slate-300">Deadline</label>
-                        <input name="deadline" type="date" required min={new Date().toISOString().split('T')[0]} className="w-full mt-1.5 p-3 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white focus:border-[#ed143d] focus:outline-none" />
-                      </div>
-                    </div>
-                    <div>
-                      <label className="text-xs font-semibold text-slate-300">Priority Level</label>
-                      <select name="priority" className="w-full mt-1.5 p-3 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white focus:border-[#ed143d] focus:outline-none">
-                        <option value="Urgent">Urgent</option>
-                        <option value="High">High</option>
-                        <option value="Medium">Medium</option>
-                        <option value="Low">Low</option>
-                      </select>
-                    </div>
-                  </>
-                )}
-
-                {modalType === 'ticket' && (
-                  <>
-                    <div>
-                      <label className="text-xs font-semibold text-slate-300">Subject Summary</label>
-                      <input name="subject" required placeholder="e.g. Need additional GPU quota for PyTorch model" className="w-full mt-1.5 p-3 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white focus:border-[#ed143d] focus:outline-none" />
-                    </div>
-                    <div>
-                      <label className="text-xs font-semibold text-slate-300">Requested By</label>
-                      <input name="user" required placeholder="e.g. Your full name" className="w-full mt-1.5 p-3 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white focus:border-[#ed143d] focus:outline-none" />
-                    </div>
-                    <div>
-                      <label className="text-xs font-semibold text-slate-300">Category</label>
-                      <select name="category" className="w-full mt-1.5 p-3 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white focus:border-[#ed143d] focus:outline-none">
-                        <option value="Tech Support">Tech Support</option>
-                        <option value="Academic">Academic</option>
-                        <option value="Administration">Administration</option>
-                        <option value="Facility">Facility</option>
-                      </select>
-                    </div>
-                    <div>
-                      <label className="text-xs font-semibold text-slate-300">Priority Level</label>
-                      <select name="priority" className="w-full mt-1.5 p-3 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white focus:border-[#ed143d] focus:outline-none">
-                        <option value="Urgent">Urgent</option>
-                        <option value="High">High</option>
-                        <option value="Medium">Medium</option>
-                        <option value="Low">Low</option>
-                      </select>
-                    </div>
-                  </>
-                )}
-
-                <div className="pt-4 flex justify-end space-x-3">
-                  <button
-                    type="button"
-                    onClick={() => setIsModalOpen(false)}
-                    className="px-4 py-2.5 bg-slate-800 text-slate-300 hover:bg-slate-700 rounded-xl text-sm font-semibold"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    className="px-5 py-2.5 bg-[#ed143d] hover:bg-rose-700 text-white rounded-xl text-sm font-semibold shadow-lg shadow-[#ed143d]/30"
-                  >
-                    Save & Submit
-                  </button>
-                </div>
-              </form>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
 
     </div>
   );

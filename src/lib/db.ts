@@ -1,54 +1,32 @@
-import mongoose from 'mongoose'
-import dns from 'node:dns'
+import pg from 'pg'
+import type { PoolClient, QueryResultRow } from 'pg'
 
-interface MongooseCache {
-  conn: typeof mongoose | null
-  promise: Promise<typeof mongoose> | null
-}
+let pool: pg.Pool | undefined
 
-declare global {
-  // eslint-disable-next-line no-var
-  var mongooseCache: MongooseCache | undefined
-}
-
-const cached: MongooseCache = globalThis.mongooseCache || { conn: null, promise: null }
-if (!globalThis.mongooseCache) {
-  globalThis.mongooseCache = cached
-}
-
-// `mongodb+srv` requires Node's DNS resolver to query SRV records. Some local
-// Windows setups expose only a loopback DNS address even when no resolver is
-// listening there, which makes Mongoose fail with `querySrv ECONNREFUSED`.
-const configuredDnsServers = dns.getServers()
-if (
-  configuredDnsServers.length === 0 ||
-  configuredDnsServers.every(server => server === '127.0.0.1' || server === '::1')
-) {
-  dns.setServers(['1.1.1.1', '8.8.8.8'])
-}
-
-export async function connectToDatabase(): Promise<typeof mongoose> {
-  if (cached.conn && cached.conn.connection && cached.conn.connection.readyState === 1) {
-    return cached.conn
+export function database() {
+  if (!pool) {
+    if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is not configured')
+    pool = new pg.Pool({ connectionString: process.env.DATABASE_URL, max: 8, connectionTimeoutMillis: 10000 })
+    pool.on('error', error => console.error('Idle PostgreSQL connection failed', error))
   }
+  return pool
+}
 
-  const uri = process.env.MONGO_URI
-  if (!uri) {
-    throw new Error('MONGO_URI environment variable is not set.')
-  }
+export async function rows<T extends QueryResultRow>(sql: string, params: unknown[] = [], client?: PoolClient) {
+  return (await (client ?? database()).query<T>(sql, params)).rows
+}
 
-  if (!cached.promise) {
-    cached.promise = mongoose.connect(uri, {
-      serverSelectionTimeoutMS: 8000,
-    }).then(m => m)
-  }
-
+export async function transaction<T>(work: (client: PoolClient) => Promise<T>) {
+  const client = await database().connect()
   try {
-    cached.conn = await cached.promise
-  } catch (e) {
-    cached.promise = null
-    throw e
+    await client.query('BEGIN')
+    const result = await work(client)
+    await client.query('COMMIT')
+    return result
+  } catch (error) {
+    await client.query('ROLLBACK')
+    throw error
+  } finally {
+    client.release()
   }
-
-  return cached.conn
 }

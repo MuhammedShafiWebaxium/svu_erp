@@ -1,0 +1,9 @@
+{
+  "extends": "./api/tsconfig.json",
+  "compilerOptions": {
+    "rootDir": ".",
+    "outDir": ".server-build",
+    "noEmit": false
+  },
+  "include": ["src/server/**/*.ts"]
+}

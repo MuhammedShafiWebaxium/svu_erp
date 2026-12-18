@@ -1,5 +1,7 @@
+import { Choice, FormError, SegmentedFilter } from './ui/Controls'
+import { ticketSchema, ticketMessageSchema, formError as validationMessage } from '../lib/formSchemas'
 import { useState, useEffect, useRef, useCallback } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
+import { motion, AnimatePresence } from 'motion/react'
 import {
   LifeBuoy, Plus, X, Send, ChevronLeft, Clock, CheckCircle2,
   AlertCircle, RefreshCw, MessageSquare, Loader2, RotateCcw, Filter,
@@ -45,7 +47,7 @@ interface Props {
 
 
 function StatusBadge({ status }: { status: string }) {
-  const s = STATUS_LABELS[status] || { label: status, color: 'bg-slate-800 text-slate-400' }
+  const s = STATUS_LABELS[status] || { label: status, color: 'bg-subtle text-muted' }
   return (
     <span className={`inline-flex items-center text-[10px] font-bold px-2 py-0.5 rounded-full border ${s.color}`}>
       {s.label}
@@ -64,6 +66,7 @@ export default function SupportTicketView({ studentId, studentName, initialThrea
   const [loadingMessages, setLoadingMessages] = useState(false)
   const [reply, setReply] = useState('')
   const [sending, setSending] = useState(false)
+  const [replyError, setReplyError] = useState('')
   const [showNewForm, setShowNewForm] = useState(false)
   const [newSubject, setNewSubject] = useState('')
   const [newBody, setNewBody] = useState('')
@@ -128,7 +131,10 @@ export default function SupportTicketView({ studentId, studentName, initialThrea
   }, [messages])
 
   async function sendReply() {
-    if (!reply.trim() || !activeThread) return
+    if (!activeThread || sending) return
+    const result = ticketMessageSchema.safeParse(reply)
+    if (!result.success) { setReplyError(validationMessage(result.error)); return }
+    setReplyError('')
     setSending(true)
     try {
       const r = await fetch('/api/support', {
@@ -140,7 +146,7 @@ export default function SupportTicketView({ studentId, studentName, initialThrea
           senderType: 'student',
           senderId: studentId,
           senderName: studentName,
-          body: reply.trim(),
+          body: result.data,
         }),
       })
       const d = await r.json()
@@ -148,7 +154,9 @@ export default function SupportTicketView({ studentId, studentName, initialThrea
         setReply('')
         await fetchMessages(activeThread._id, true)
         await fetchThreads(true)
-      }
+      } else setReplyError(d.error || 'Could not send the reply.')
+    } catch {
+      setReplyError('Could not send the reply. Try again.')
     } finally {
       setSending(false)
     }
@@ -175,7 +183,8 @@ export default function SupportTicketView({ studentId, studentName, initialThrea
 
   async function submitNewTicket(e: React.FormEvent) {
     e.preventDefault()
-    if (!newSubject.trim() || !newBody.trim()) return
+    const result = ticketSchema.safeParse({ subject: newSubject, body: newBody, category: newCategory, priority: newPriority })
+    if (!result.success) { setFormError(validationMessage(result.error)); return }
     setFormError('')
     setSubmitting(true)
     try {
@@ -186,10 +195,7 @@ export default function SupportTicketView({ studentId, studentName, initialThrea
           action: 'createThread',
           studentId,
           studentName,
-          subject: newSubject.trim(),
-          body: newBody.trim(),
-          category: newCategory,
-          priority: newPriority,
+          ...result.data,
         }),
       })
       const d = await r.json()
@@ -240,14 +246,14 @@ export default function SupportTicketView({ studentId, studentName, initialThrea
     <div className="student-support-center space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-2xl font-bold text-white flex items-center gap-3">
+          <h2 className="text-2xl font-bold text-ink flex items-center gap-3">
             {pageTitle}
             <span className="flex items-center gap-1.5 text-[11px] font-semibold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-full">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
               Live
             </span>
           </h2>
-          <p className="text-slate-400 text-sm">{pageDesc}</p>
+          <p className="text-muted text-sm">{pageDesc}</p>
         </div>
         {!categoryFilter && (
           <button
@@ -266,79 +272,53 @@ export default function SupportTicketView({ studentId, studentName, initialThrea
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}
-            className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl"
+            className="bg-panel border border-line rounded-2xl p-6 shadow-sm"
           >
             <div className="flex items-center justify-between mb-4">
-              <h3 className="text-base font-bold text-white flex items-center gap-2">
+              <h3 className="text-base font-bold text-ink flex items-center gap-2">
                 <LifeBuoy className="w-4 h-4 text-[#ed143d]" /> Submit New Ticket
               </h3>
-              <button onClick={() => { setShowNewForm(false); setFormError('') }} className="p-1.5 text-slate-500 hover:text-white rounded-lg">
+              <button onClick={() => { setShowNewForm(false); setFormError('') }} className="p-1.5 text-muted hover:text-ink rounded-lg">
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <form onSubmit={submitNewTicket} className="space-y-4">
+            <form noValidate onSubmit={submitNewTicket} className="space-y-4">
               <div>
-                <label className="text-xs font-semibold text-slate-300">Subject</label>
-                <input
+                <label htmlFor="ticket-subject" className="text-xs font-semibold text-ink">Subject</label>
+                <input id="ticket-subject"
                   value={newSubject}
                   onChange={e => setNewSubject(e.target.value)}
                   required
                   placeholder="Brief description of your issue"
-                  className="w-full mt-1.5 p-3 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white placeholder-slate-600 focus:border-[#ed143d] focus:outline-none"
+                  className="ui-field"
                 />
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="text-xs font-semibold text-slate-300">Category</label>
-                  <select
-                    value={newCategory}
-                    onChange={e => setNewCategory(e.target.value)}
-                    className="w-full mt-1.5 p-3 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white focus:border-[#ed143d] focus:outline-none"
-                  >
-                    <option value="general">General</option>
-                    <option value="academic">Academic</option>
-                    <option value="exams">Exams</option>
-                    <option value="documents">Documents</option>
-                    <option value="fee">Fee / Payment</option>
-                    <option value="technical">Technical</option>
-                    <option value="administration">Administration</option>
-                    <option value="facility">Facility</option>
-                    <option value="other">Other</option>
-                  </select>
+                  <label className="text-xs font-semibold text-ink">Category</label>
+                  <Choice label="Category" value={newCategory} onValueChange={setNewCategory}
+                    options={[{ value: 'general', label: 'General' }, { value: 'academic', label: 'Academic' }, { value: 'exams', label: 'Exams' }, { value: 'documents', label: 'Documents' }, { value: 'fee', label: 'Fee / Payment' }, { value: 'technical', label: 'Technical' }, { value: 'administration', label: 'Administration' }, { value: 'facility', label: 'Facility' }, { value: 'other', label: 'Other' }]} />
                 </div>
                 <div>
-                  <label className="text-xs font-semibold text-slate-300">Priority</label>
-                  <select
-                    value={newPriority}
-                    onChange={e => setNewPriority(e.target.value)}
-                    className="w-full mt-1.5 p-3 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white focus:border-[#ed143d] focus:outline-none"
-                  >
-                    <option value="low">Low</option>
-                    <option value="normal">Normal</option>
-                    <option value="high">High</option>
-                    <option value="urgent">Urgent</option>
-                  </select>
+                  <label className="text-xs font-semibold text-ink">Priority</label>
+                  <Choice label="Priority" value={newPriority} onValueChange={setNewPriority}
+                    options={[{ value: 'low', label: 'Low' }, { value: 'normal', label: 'Normal' }, { value: 'high', label: 'High' }, { value: 'urgent', label: 'Urgent' }]} />
                 </div>
               </div>
               <div>
-                <label className="text-xs font-semibold text-slate-300">Message</label>
-                <textarea
+                <label htmlFor="ticket-message" className="text-xs font-semibold text-ink">Message</label>
+                <textarea id="ticket-message"
                   value={newBody}
                   onChange={e => setNewBody(e.target.value)}
                   required
                   rows={4}
                   placeholder="Describe your issue in detail..."
-                  className="w-full mt-1.5 p-3 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white placeholder-slate-600 focus:border-[#ed143d] focus:outline-none resize-none"
+                  className="ui-field resize-none"
                 />
               </div>
-              {formError && (
-                <div className="flex items-start gap-2 px-3 py-2.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs">
-                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-                  <span>{formError}</span>
-                </div>
-              )}
+              <FormError>{formError}</FormError>
               <div className="flex justify-end gap-3">
-                <button type="button" onClick={() => { setShowNewForm(false); setFormError('') }} className="px-4 py-2.5 bg-slate-800 text-slate-300 hover:bg-slate-700 rounded-xl text-sm font-semibold">
+                <button type="button" onClick={() => { setShowNewForm(false); setFormError('') }} className="px-4 py-2.5 bg-subtle text-ink hover:bg-subtle rounded-xl text-sm font-semibold">
                   Cancel
                 </button>
                 <button
@@ -359,37 +339,25 @@ export default function SupportTicketView({ studentId, studentName, initialThrea
         {/* Thread list */}
         <div className="lg:col-span-1 space-y-3">
           <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Your Tickets</span>
-            <button onClick={() => fetchThreads()} className="p-1 text-slate-600 hover:text-white rounded transition-colors">
+            <span className="text-xs font-bold text-muted uppercase tracking-wider">Your Tickets</span>
+            <button onClick={() => fetchThreads()} className="p-1 text-muted hover:text-ink rounded transition-colors">
               <RefreshCw className={`w-3.5 h-3.5 ${loadingThreads ? 'animate-spin' : ''}`} />
             </button>
           </div>
-          <div className="flex items-center gap-1 overflow-x-auto pb-1">
-            <Filter className="w-3.5 h-3.5 text-slate-600 shrink-0 mr-0.5" />
-            {(['all', 'open', 'in_progress', 'resolution_pending', 'resolved'] as const).map(s => (
-              <button
-                key={s}
-                onClick={() => { setStatusFilter(s); setActiveThread(null) }}
-                className={`shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all capitalize ${
-                  statusFilter === s
-                    ? 'bg-[#ed143d] text-white'
-                    : 'text-slate-400 hover:text-white hover:bg-slate-800'
-                }`}
-              >
-                {s === 'all' ? 'All' : s === 'in_progress' ? 'In Progress' : s === 'resolution_pending' ? 'Pending' : s.charAt(0).toUpperCase() + s.slice(1)}
-              </button>
-            ))}
-          </div>
+          <SegmentedFilter label="Ticket status" value={statusFilter}
+            options={[{ value: 'all', label: 'All' }, { value: 'open', label: 'Open' }, { value: 'in_progress', label: 'In progress' },
+              { value: 'resolution_pending', label: 'Pending' }, { value: 'resolved', label: 'Resolved' }]}
+            onChange={value => { setStatusFilter(value); setActiveThread(null) }} />
 
           {loadingThreads && threads.length === 0 ? (
             <div className="flex items-center justify-center py-10">
-              <Loader2 className="w-5 h-5 text-slate-600 animate-spin" />
+              <Loader2 className="w-5 h-5 text-muted animate-spin" />
             </div>
           ) : visibleThreads.length === 0 ? (
-            <div className="rounded-2xl border border-slate-800 bg-slate-900/50 p-8 text-center">
-              <LifeBuoy className="w-8 h-8 mx-auto mb-3 text-slate-700" />
-              <p className="text-sm text-slate-500">No chats yet.</p>
-              <p className="text-xs text-slate-600 mt-1">
+            <div className="rounded-2xl border border-line bg-panel/50 p-8 text-center">
+              <LifeBuoy className="w-8 h-8 mx-auto mb-3 text-muted" />
+              <p className="text-sm text-muted">No chats yet.</p>
+              <p className="text-xs text-muted mt-1">
                 {categoryFilter ? 'Use the Chat button on your subject cards.' : 'Click "New Ticket" to get help.'}
               </p>
             </div>
@@ -401,14 +369,14 @@ export default function SupportTicketView({ studentId, studentName, initialThrea
                 className={`w-full text-left p-4 rounded-xl border transition-all ${
                   activeThread?._id === t._id
                     ? 'border-[#ed143d]/50 bg-[#ed143d]/5'
-                    : 'border-slate-800 bg-slate-900/60 hover:border-slate-700 hover:bg-slate-800/40'
+                    : 'border-line bg-panel/60 hover:border-line hover:bg-subtle/40'
                 }`}
               >
                 <div className="flex items-start justify-between gap-2 mb-1.5">
-                  <p className="text-sm font-semibold text-white leading-snug line-clamp-1">{t.subject}</p>
+                  <p className="text-sm font-semibold text-ink leading-snug line-clamp-1">{t.subject}</p>
                   <StatusBadge status={t.status} />
                 </div>
-                <div className="flex items-center gap-2 text-[11px] text-slate-500">
+                <div className="flex items-center gap-2 text-[11px] text-muted">
                   <span className={`px-1.5 py-0.5 rounded border text-[10px] font-bold capitalize ${PRIORITY_COLORS[t.priority] || ''}`}>
                     {t.priority}
                   </span>
@@ -423,35 +391,35 @@ export default function SupportTicketView({ studentId, studentName, initialThrea
         {/* Thread view */}
         <div className="lg:col-span-2">
           {!activeThread ? (
-            <div className="h-full min-h-75 rounded-2xl border border-slate-800 bg-slate-900/40 flex items-center justify-center text-center p-8">
+            <div className="h-full min-h-75 rounded-2xl border border-line bg-panel/40 flex items-center justify-center text-center p-8">
               <div>
-                <MessageSquare className="w-10 h-10 mx-auto mb-3 text-slate-700" />
-                <p className="text-sm text-slate-500">Select a ticket to view messages</p>
+                <MessageSquare className="w-10 h-10 mx-auto mb-3 text-muted" />
+                <p className="text-sm text-muted">Select a ticket to view messages</p>
               </div>
             </div>
           ) : (
-            <div className="rounded-2xl border border-slate-800 bg-slate-900 shadow-xl flex flex-col" style={{ minHeight: 480 }}>
+            <div className="rounded-2xl border border-line bg-panel shadow-sm flex flex-col" style={{ minHeight: 480 }}>
               {/* Thread header */}
-              <div className="flex items-start justify-between p-4 border-b border-slate-800 gap-3">
+              <div className="flex items-start justify-between p-4 border-b border-line gap-3">
                 <div className="flex items-center gap-3 min-w-0">
                   <button
                     onClick={() => setActiveThread(null)}
-                    className="lg:hidden shrink-0 p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition-colors"
+                    className="lg:hidden shrink-0 p-1.5 text-muted hover:text-ink rounded-lg hover:bg-subtle transition-colors"
                   >
                     <ChevronLeft className="w-4 h-4" />
                   </button>
                   <div className="min-w-0">
-                    <p className="text-sm font-bold text-white truncate">{activeThread.subject}</p>
+                    <p className="text-sm font-bold text-ink truncate">{activeThread.subject}</p>
                     <div className="flex items-center gap-2 mt-0.5">
                       <StatusBadge status={activeThread.status} />
                       <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded border capitalize ${PRIORITY_COLORS[activeThread.priority]}`}>
                         {activeThread.priority}
                       </span>
-                      <span className="text-[10px] text-slate-600 capitalize">{activeThread.category}</span>
+                      <span className="text-[10px] text-muted capitalize">{activeThread.category}</span>
                     </div>
                   </div>
                 </div>
-                <button onClick={() => fetchMessages(activeThread._id)} className="shrink-0 p-1.5 text-slate-600 hover:text-white rounded-lg hover:bg-slate-800 transition-colors">
+                <button onClick={() => fetchMessages(activeThread._id)} className="shrink-0 p-1.5 text-muted hover:text-ink rounded-lg hover:bg-subtle transition-colors">
                   <RefreshCw className={`w-4 h-4 ${loadingMessages ? 'animate-spin' : ''}`} />
                 </button>
               </div>
@@ -460,7 +428,7 @@ export default function SupportTicketView({ studentId, studentName, initialThrea
               <div className="flex-1 overflow-y-auto p-4 space-y-4">
                 {loadingMessages ? (
                   <div className="flex items-center justify-center py-10">
-                    <Loader2 className="w-5 h-5 text-slate-600 animate-spin" />
+                    <Loader2 className="w-5 h-5 text-muted animate-spin" />
                   </div>
                 ) : (() => {
                   const timeline: TimelineItem[] = [
@@ -474,14 +442,14 @@ export default function SupportTicketView({ studentId, studentName, initialThrea
                       const statusLabel = (s: string) => STATUS_LABELS[s]?.label ?? s
                       return (
                         <div key={ev._id} className="flex items-center gap-3 py-1">
-                          <div className="flex-1 h-px bg-slate-800" />
-                          <span className="text-[11px] text-slate-500 shrink-0 flex items-center gap-1.5">
+                          <div className="flex-1 h-px bg-subtle" />
+                          <span className="text-[11px] text-muted shrink-0 flex items-center gap-1.5">
                             <Clock className="w-3 h-3" />
                             Status changed to{' '}
-                            <span className="font-semibold text-slate-300">{statusLabel(ev.newValue || '')}</span>
+                            <span className="font-semibold text-ink">{statusLabel(ev.newValue || '')}</span>
                             {' '}· {ev.actorName} · {timeAgo(ev.createdAt)}
                           </span>
-                          <div className="flex-1 h-px bg-slate-800" />
+                          <div className="flex-1 h-px bg-subtle" />
                         </div>
                       )
                     }
@@ -491,11 +459,11 @@ export default function SupportTicketView({ studentId, studentName, initialThrea
                       <div key={msg._id} className={`flex ${isStudent ? 'justify-end' : 'justify-start'}`}>
                         <div className={`max-w-[78%] ${isStudent ? 'items-end' : 'items-start'} flex flex-col gap-1`}>
                           <div className={`px-4 py-3 rounded-2xl text-sm leading-relaxed ${
-                            isStudent ? 'bg-[#ed143d] text-white rounded-br-sm' : 'bg-slate-800 text-slate-200 rounded-bl-sm'
+                            isStudent ? 'bg-[#ed143d] text-white rounded-br-sm' : 'bg-subtle text-ink rounded-bl-sm'
                           }`}>
                             {msg.body}
                           </div>
-                          <div className={`flex items-center gap-1.5 text-[10px] text-slate-600 ${isStudent ? 'flex-row-reverse' : ''}`}>
+                          <div className={`flex items-center gap-1.5 text-[10px] text-muted ${isStudent ? 'flex-row-reverse' : ''}`}>
                             <span className="font-medium">{isStudent ? 'You' : msg.senderName}</span>
                             <span>·</span>
                             <span>{timeAgo(msg.createdAt)}</span>
@@ -510,20 +478,21 @@ export default function SupportTicketView({ studentId, studentName, initialThrea
 
               {/* Reply box */}
               {activeThread.status !== 'resolved' && activeThread.status !== 'closed' ? (
-                <div className="p-4 border-t border-slate-800">
-                  <div className="flex items-end gap-3">
+                <div className="p-4 border-t border-line">
+                  <FormError>{replyError}</FormError>
+                  <div className="flex items-end gap-3 mt-2">
                     <textarea
-                      value={reply}
+                      aria-label="Reply" value={reply}
                       onChange={e => setReply(e.target.value)}
                       onKeyDown={e => {
-                        if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendReply() }
+                        if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); sendReply() }
                       }}
                       placeholder="Type a message… (Enter to send)"
                       rows={2}
-                      className="flex-1 p-3 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white placeholder-slate-600 focus:border-[#ed143d] focus:outline-none resize-none"
+                      className="flex-1 p-3 bg-canvas border border-line rounded-xl text-sm text-ink placeholder-slate-600 resize-none"
                     />
                     <button
-                      onClick={sendReply}
+                      aria-label="Send reply" onClick={sendReply}
                       disabled={sending || !reply.trim()}
                       className="shrink-0 p-3 bg-[#ed143d] hover:bg-rose-700 text-white rounded-xl transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-[#ed143d]/30"
                     >
@@ -532,15 +501,15 @@ export default function SupportTicketView({ studentId, studentName, initialThrea
                   </div>
                 </div>
               ) : (
-                <div className="p-4 border-t border-slate-800 flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-2 text-xs text-slate-400">
+                <div className="p-4 border-t border-line flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2 text-xs text-muted">
                     <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
                     <span>This ticket is <span className="font-semibold capitalize">{activeThread.status}</span>.</span>
                   </div>
                   <button
                     onClick={reopenTicket}
                     disabled={reopening}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white text-xs font-semibold transition-all disabled:opacity-50 shrink-0"
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-subtle hover:bg-subtle text-ink hover:text-ink text-xs font-semibold transition-all disabled:opacity-50 shrink-0"
                   >
                     {reopening ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RotateCcw className="w-3.5 h-3.5" />}
                     Reopen

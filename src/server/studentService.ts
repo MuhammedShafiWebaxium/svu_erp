@@ -1,293 +1,123 @@
-import { connectToDatabase } from '../lib/db.js'
-import { Student } from '../models/Student.js'
-import { Course } from '../models/Course.js'
-import { Branch } from '../models/Branch.js'
-import { Evaluation } from '../models/Evaluation.js'
-import { PrevUniSubjects } from '../models/PrevUniSubjects.js'
+import { phoneNumber } from '../lib/formSchemas.js'
+import { parsePhoneNumberFromString } from 'libphonenumber-js'
+import { rows, transaction } from '../lib/db.js'
 import { parseAndValidateStudentJson } from '../lib/studentParser.js'
 
+const studentView = `SELECT s.id, s.profile || jsonb_build_object(
+  '_id', s.id, 'university', 'SVU',
+  'course', jsonb_build_object('_id', c.id, 'name', c.name),
+  'branch', jsonb_build_object('_id', b.id, 'name', b.name),
+  'evaluation', CASE WHEN e.student_id IS NOT NULL THEN jsonb_build_object(
+    'approvalStage', e.stage, 'evaluationStatus', e.status, 'subjects', COALESCE(
+      (SELECT jsonb_agg(details ORDER BY position) FROM evaluation_subjects WHERE student_id = s.id), '[]'::jsonb)) END,
+  'prevUniSubjects', p.details, 'importedAt', s.created_at, 'updatedAt', s.updated_at
+) AS student FROM students s JOIN courses c ON c.id = s.course_id JOIN branches b ON b.id = s.branch_id
+LEFT JOIN evaluations e ON e.student_id = s.id LEFT JOIN previous_subjects p ON p.student_id = s.id`
+
+function dobDigits(value: unknown) {
+  const raw = String(value ?? '').trim()
+  const iso = /^(\d{4})-(\d{2})-(\d{2})(?:$|T)/.exec(raw)
+  return iso ? iso[3] + iso[2] + iso[1] : raw.replace(/\D/g, '')
+}
+
 export async function authenticateStudent(phone: string, dob: string) {
-  await connectToDatabase()
-
-  const cleanPhone = phone.trim().replace(/\D/g, '')
-  const cleanDob = dob.trim()
-
-  if (!cleanPhone || !cleanDob) {
-    return { success: false, error: 'Please enter your phone number and date of birth.' }
-  }
-
-  if (cleanPhone.length < 10) {
-    return { success: false, error: 'Please enter your full mobile number (at least 10 digits).' }
-  }
-
-  const tail = (n: string) => n.slice(-10)
-  const inputTail = tail(cleanPhone)
-
-  const students = await Student.find({})
-    .populate('course')
-    .populate('branch')
-    .populate('evaluation')
-    .populate('prevUniSubjects')
-    .lean()
-
-  const matched = students.find(s => {
-    const p = ((s as Record<string, unknown>).personalDetails || {}) as Record<string, unknown>
-    const mob  = String(p.mobileNumber       || '').replace(/\D/g, '')
-    const wa   = String(p.whatsAppNumber     || '').replace(/\D/g, '')
-    const alt  = String(p.alternateContact   || '').replace(/\D/g, '')
-    const fMob = String(p.fatherContactNumber || '').replace(/\D/g, '')
-    return (
-      (mob.length  >= 10 && tail(mob)  === inputTail) ||
-      (wa.length   >= 10 && tail(wa)   === inputTail) ||
-      (alt.length  >= 10 && tail(alt)  === inputTail) ||
-      (fMob.length >= 10 && tail(fMob) === inputTail)
-    )
+  const normalized = phoneNumber.safeParse(phone)
+  const digits = normalized.success ? parsePhoneNumberFromString(normalized.data)?.nationalNumber.slice(-10) : undefined
+  const birthday = typeof dob === 'string' ? dobDigits(dob) : ''
+  const failure = { success: false as const, error: 'Invalid phone number or date of birth.' }
+  if (!digits || birthday.length !== 8) return failure
+  const matches = await rows<{id: string; student: Record<string, unknown>}>(`${studentView}
+    WHERE EXISTS (SELECT 1 FROM unnest(ARRAY['mobileNumber','whatsAppNumber','alternateContact','fatherContactNumber']) AS field(name)
+      WHERE right(regexp_replace(s.profile->'personalDetails'->>field.name, '[^0-9]', '', 'g'), length($1)) = $1)`, [digits])
+  const authenticated = matches.filter(({student}) => {
+    const personal = student.personalDetails as Record<string, unknown> | undefined
+    const contactFields = ['mobileNumber', 'whatsAppNumber', 'alternateContact', 'fatherContactNumber']
+    const matchesPhone = contactFields.some(field => {
+      const stored = phoneNumber.safeParse(String(personal?.[field] ?? ''))
+      return normalized.success && stored.success && stored.data === normalized.data
+    })
+    return matchesPhone && dobDigits(personal?.dateOfBirth ?? personal?.dob ?? personal?.DOB) === birthday
   })
-
-  if (!matched) {
-    return { success: false, error: 'No student record found with this phone number in SVU database.' }
-  }
-
-  const p = ((matched as Record<string, unknown>).personalDetails || {}) as Record<string, unknown>
-  const storedDob = String(p.dateOfBirth || p.dob || p.DOB || '').trim()
-
-  if (!storedDob) {
-    return { success: false, error: 'Date of birth not on record for this student account.' }
-  }
-
-  // Normalise stored DOB → DDMMYYYY digits.
-  // Handles ISO strings like "2002-09-18T00:00:00.000Z" as well as plain DD/MM/YYYY or DDMMYYYY.
-  const toDDMMYYYY = (raw: string): string => {
-    if (raw.includes('T') || (raw.includes('-') && raw.length > 10)) {
-      const d = new Date(raw)
-      if (!isNaN(d.getTime())) {
-        const dd = String(d.getUTCDate()).padStart(2, '0')
-        const mm = String(d.getUTCMonth() + 1).padStart(2, '0')
-        const yyyy = String(d.getUTCFullYear())
-        return `${dd}${mm}${yyyy}`
-      }
-    }
-    return raw.replace(/\D/g, '')
-  }
-
-  const storedDigits = toDDMMYYYY(storedDob)
-  const inputDigits  = cleanDob.replace(/\D/g, '')
-
-  if (!storedDigits || storedDigits !== inputDigits) {
-    return { success: false, error: 'Incorrect date of birth for this student account.' }
-  }
-
-  return {
-    success: true,
-    student: JSON.parse(JSON.stringify({ ...matched, university: 'SVU' })),
-  }
+  if (authenticated.length !== 1) return failure
+  return { success: true as const, student: authenticated[0].student, studentId: authenticated[0].id }
 }
 
 export async function importStudentsToDatabase(jsonContent: string) {
-  await connectToDatabase()
-
-  const parseResult = parseAndValidateStudentJson(jsonContent)
-  if (!parseResult.isValid || parseResult.records.length === 0) {
-    return {
-      success: false,
-      count: 0,
-      error: parseResult.error || 'Invalid or empty student records in JSON.',
-    }
-  }
-
-  const records = parseResult.records
-
-  for (const rec of records) {
-    const university = 'SVU'
-    const courseName = rec.academicDetails?.nameOfPrograme || (typeof rec.course === 'object' && rec.course ? (rec.course as { name?: string }).name : null) || 'General Program'
-    const branchName = rec.academicDetails?.branch || (typeof rec.branch === 'object' && rec.branch ? (rec.branch as { name?: string }).name : null) || 'General Branch'
-
-    // 1. Upsert Course
-    const courseDoc = await Course.findOneAndUpdate(
-      { name: courseName, university },
-      {
-        $setOnInsert: {
-          name: courseName,
-          university,
-          shortCode: courseName.substring(0, 6).toUpperCase().replace(/[^A-Z0-9]/g, ''),
-        },
-      },
-      { upsert: true, new: true }
-    )
-
-    // 2. Upsert Branch
-    const branchDoc = await Branch.findOneAndUpdate(
-      { course: courseDoc._id, name: branchName },
-      {
-        $setOnInsert: {
-          course: courseDoc._id,
-          name: branchName,
-          shortCode: branchName.substring(0, 6).toUpperCase().replace(/[^A-Z0-9]/g, ''),
-        },
-      },
-      { upsert: true, new: true }
-    )
-
-    // 3. Upsert PrevUniSubjects if present
-    let prevUniObjectId = null
-    if (rec.prevUniSubjects && typeof rec.prevUniSubjects === 'object') {
-      const prevData = rec.prevUniSubjects as { prevUniSubDetails?: unknown[]; markList?: unknown[] }
-      const prevDoc = await PrevUniSubjects.findOneAndUpdate(
-        { student: rec._id },
-        {
-          student: rec._id,
-          prevUniSubDetails: prevData.prevUniSubDetails || [],
-          markList: prevData.markList || [],
-        },
-        { upsert: true, new: true }
-      )
-      prevUniObjectId = prevDoc._id
-    }
-
-    // 4. Upsert Evaluation if present
-    let evalObjectId = null
-    if (rec.evaluation && typeof rec.evaluation === 'object') {
-      const evalData = rec.evaluation as { approvalStage?: number; evaluationStatus?: string; subjects?: unknown[] }
-      const SVU_CODE_RE = /^([A-Z]{2,6}\d{2,5}[A-Z]?)\s*-\s*(.+)$/
-      const normalizedSubjects = ((evalData.subjects || []) as Record<string, unknown>[]).map(subj => {
-        const s = { ...subj }
-        if (!s.btuSubjectCode && s.equalizedSubject) {
-          const m = String(s.equalizedSubject).match(SVU_CODE_RE)
-          if (m) { s.btuSubjectCode = m[1].trim(); s.btuSubjectTitle = m[2].trim() }
-          else    { s.btuSubjectTitle = s.btuSubjectTitle || String(s.equalizedSubject) }
-        }
-        // For reappear/re-submission/improvement: subjectCode & subjectTitle ARE the SVU details
-        if (!s.btuSubjectCode  && s.subjectCode)  s.btuSubjectCode  = s.subjectCode
-        if (!s.btuSubjectTitle && s.subjectTitle) s.btuSubjectTitle = s.subjectTitle
-        return s
-      })
-      const evalDoc = await Evaluation.findOneAndUpdate(
-        { student: rec._id },
-        {
-          student: rec._id,
-          course: courseDoc._id,
-          branch: branchDoc._id,
-          approvalStage: evalData.approvalStage || 0,
-          evaluationStatus: evalData.evaluationStatus || 'Pending',
-          subjects: normalizedSubjects,
-        },
-        { upsert: true, new: true }
-      )
-      evalObjectId = evalDoc._id
-    }
-
-    // 5. Link normalized ObjectIds
-    const studentData = rec as unknown as Record<string, unknown>
-    studentData.university = university
-    studentData.course = courseDoc._id
-    studentData.branch = branchDoc._id
-    if (prevUniObjectId) studentData.prevUniSubjects = prevUniObjectId
-    if (evalObjectId) studentData.evaluation = evalObjectId
-  }
-
-  // 6. Bulk Upsert into Student Collection
-  const bulkOperations = records.map(rec => ({
-    updateOne: {
-      filter: { _id: rec._id },
-      update: { $set: rec },
-      upsert: true,
-    },
-  }))
-
-  const bulkResult = await Student.bulkWrite(bulkOperations)
-
-  return {
-    success: true,
-    count: records.length,
-    upsertedCount: bulkResult.upsertedCount,
-    modifiedCount: bulkResult.modifiedCount,
-    records: records.slice(0, 10),
-  }
-}
-
-export async function fetchStudentsFromDatabase(searchQuery: string = '', limit: number = 100) {
-  await connectToDatabase()
-
-  const filter: Record<string, unknown> = {}
-
-  if (searchQuery.trim()) {
-    const escaped = searchQuery.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-    const regex = new RegExp(escaped, 'i')
-    filter.$or = [
-      { _id: regex },
-      { enrollmentID: regex },
-      { applicationID: regex },
-      { 'personalDetails.name': regex },
-      { 'personalDetails.email': regex },
-      { 'academicDetails.nameOfPrograme': regex },
-    ]
-  }
-
-  const docs = await Student.find(filter)
-    .populate('course')
-    .populate('branch')
-    .populate('evaluation')
-    .populate('prevUniSubjects')
-    .limit(limit)
-    .sort({ updatedAt: -1 })
-    .lean()
-
-  return { success: true, students: JSON.parse(JSON.stringify(docs.map(student => ({ ...student, university: 'SVU' })))) }
-}
-
-export async function updateEvaluationSubjects(
-  rows: Array<{ enrollmentID: string; btuSubjectCode: string; btuSubjectTitle: string; semester: number; credits: number }>
-) {
-  await connectToDatabase()
-  let updated = 0
-  let notFound = 0
-
-  for (const row of rows) {
-    const { enrollmentID, btuSubjectCode, btuSubjectTitle, semester, credits } = row
-    if (!enrollmentID || !btuSubjectCode || !btuSubjectTitle) continue
-
-    const student = await Student.findOne({
-      $or: [{ enrollmentID }, { _id: enrollmentID }, { applicationID: enrollmentID }],
-    }).lean()
-
-    if (!student) { notFound++; continue }
-
-    const evalDoc = await Evaluation.findOne({ student: (student as Record<string, unknown>)._id })
-    if (!evalDoc) { notFound++; continue }
-
-    const subjects = (evalDoc.subjects || []) as Record<string, unknown>[]
-    let matched = false
-    for (const sub of subjects) {
-      const semMatch     = !semester || Number(sub.semester) === Number(semester)
-      const credMatch    = !credits  || Number(sub.credits)  === Number(credits)
-      const noCodeYet    = !sub.btuSubjectCode
-      if (semMatch && credMatch && noCodeYet) {
-        sub.btuSubjectCode  = btuSubjectCode.trim()
-        sub.btuSubjectTitle = btuSubjectTitle.trim()
-        matched = true
-        break
+  const parsed = parseAndValidateStudentJson(jsonContent)
+  if (!parsed.isValid || !parsed.records.length) return { success: false, count: 0, error: parsed.error || 'No students found' }
+  return transaction(async client => {
+    let upsertedCount = 0
+    for (const record of parsed.records) {
+      const { _id, course, branch, evaluation, prevUniSubjects, ...profile } = record
+      const name = (value: unknown) => typeof value === 'object' && value !== null ? (value as {name?: string}).name : undefined
+      const [program] = await rows<{id: string}>(`INSERT INTO courses(name) VALUES ($1)
+        ON CONFLICT(name) DO UPDATE SET name = excluded.name RETURNING id`,
+        [record.academicDetails?.nameOfPrograme || name(course) || 'General Program'], client)
+      const [department] = await rows<{id: string}>(`INSERT INTO branches(course_id,name) VALUES ($1,$2)
+        ON CONFLICT(course_id,name) DO UPDATE SET name = excluded.name RETURNING id`,
+        [program.id, record.academicDetails?.branch || name(branch) || 'General Branch'], client)
+      const inserted = await rows(`INSERT INTO students(id,course_id,branch_id,enrollment_id,application_id,profile)
+        VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT DO NOTHING RETURNING id`,
+        [_id, program.id, department.id, record.enrollmentID, record.applicationID, profile], client)
+      if (inserted.length) upsertedCount++
+      else await rows(`UPDATE students SET course_id=$2, branch_id=$3, enrollment_id=$4, application_id=$5,
+        profile=profile || $6::jsonb, updated_at=now() WHERE id=$1`, [_id, program.id, department.id, record.enrollmentID, record.applicationID, profile], client)
+      if (prevUniSubjects && typeof prevUniSubjects === 'object') {
+        await rows(`INSERT INTO previous_subjects VALUES ($1,$2) ON CONFLICT(student_id) DO UPDATE SET details=excluded.details`, [_id, prevUniSubjects], client)
+      }
+      if (evaluation && typeof evaluation === 'object') {
+        const data = evaluation as {approvalStage?: number; evaluationStatus?: string; subjects?: Record<string, unknown>[]}
+        await rows(`INSERT INTO evaluations VALUES ($1,$2,$3) ON CONFLICT(student_id) DO UPDATE SET stage=excluded.stage,status=excluded.status`,
+          [_id, data.approvalStage || 0, data.evaluationStatus || 'Pending'], client)
+        await rows('DELETE FROM evaluation_subjects WHERE student_id=$1', [_id], client)
+        const subjects = (data.subjects ?? []).map(subject => {
+          const match = /^([A-Z]{2,6}\d{2,5}[A-Z]?)\s*-\s*(.+)$/.exec(String(subject.equalizedSubject ?? ''))
+          return { ...subject, btuSubjectCode: subject.btuSubjectCode || match?.[1] || subject.subjectCode,
+            btuSubjectTitle: subject.btuSubjectTitle || match?.[2] || subject.equalizedSubject || subject.subjectTitle }
+        })
+        await rows(`INSERT INTO evaluation_subjects SELECT $1, position, details
+          FROM jsonb_array_elements($2::jsonb) WITH ORDINALITY AS subject(details,position)`, [_id, JSON.stringify(subjects)], client)
       }
     }
+    return { success: true, count: parsed.records.length, upsertedCount, modifiedCount: parsed.records.length - upsertedCount, records: parsed.records.slice(0, 10) }
+  })
+}
 
-    if (matched) {
-      evalDoc.markModified('subjects')
-      await evalDoc.save()
-      updated++
-    } else {
-      notFound++
+export async function fetchStudentsFromDatabase(search = '', limit = 100, evaluation?: 'pre' | 'completed') {
+  const result = await rows<{student: Record<string, unknown>}>(`${studentView}
+    WHERE ($1 = '' OR strpos(lower(concat_ws(' ', s.id, s.enrollment_id,s.application_id,
+      s.profile#>>'{personalDetails,name}',s.profile#>>'{personalDetails,email}',c.name)),lower($1)) > 0)
+    AND ($3::text IS NULL OR (lower(btrim(coalesce(e.status,''))) IN ('completed', 'complete')) = ($3 = 'completed'))
+    ORDER BY s.updated_at DESC, s.id LIMIT $2`, [search.trim(), limit, evaluation])
+  return { success: true, students: result.map(row => row.student) }
+}
+
+export async function updateEvaluationSubjects(entries: Array<{ enrollmentID: string; btuSubjectCode: string; btuSubjectTitle: string; semester: number; credits: number }>) {
+  return transaction(async client => {
+    let updated = 0
+    let notFound = 0
+    for (const entry of entries) {
+      if (!entry.enrollmentID || !entry.btuSubjectCode || !entry.btuSubjectTitle) continue
+      const changed = await rows(`WITH candidate AS (
+        SELECT es.student_id, es.position FROM evaluation_subjects es JOIN students s ON s.id=es.student_id
+        WHERE $1 IN (s.id,s.enrollment_id,s.application_id) AND coalesce(es.details->>'btuSubjectCode','')=''
+          AND ($2='' OR es.details->>'semester'=$2) AND ($3='' OR es.details->>'credits'=$3)
+        ORDER BY s.id, es.position LIMIT 1 FOR UPDATE OF es
+      ) UPDATE evaluation_subjects es SET details=es.details || $4::jsonb FROM candidate c
+      WHERE es.student_id=c.student_id AND es.position=c.position RETURNING es.student_id`,
+      [entry.enrollmentID, String(entry.semester || ''), String(entry.credits || ''),
+        { btuSubjectCode: entry.btuSubjectCode.trim(), btuSubjectTitle: entry.btuSubjectTitle.trim() }], client)
+      if (changed.length) updated++
+      else notFound++
     }
-  }
-
-  return { success: true, updated, notFound }
+    return { success: true, updated, notFound }
+  })
 }
 
 export async function clearAllStudentsFromDatabase() {
-  await connectToDatabase()
-  const studentRes = await Student.deleteMany({})
-  await Course.deleteMany({})
-  await Branch.deleteMany({})
-  await Evaluation.deleteMany({})
-  await PrevUniSubjects.deleteMany({})
-
-  return { success: true, deletedCount: studentRes.deletedCount }
+  return transaction(async client => {
+    await client.query("DELETE FROM sessions WHERE role='student'")
+    const result = await client.query('DELETE FROM students')
+    return { success: true, deletedCount: result.rowCount ?? 0 }
+  })
 }

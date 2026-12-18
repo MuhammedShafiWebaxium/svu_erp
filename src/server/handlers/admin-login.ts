@@ -1,38 +1,17 @@
+import { adminLoginSchema, formError } from '../../lib/formSchemas.js'
 import type { VercelRequest, VercelResponse } from '@vercel/node'
+import { allowLogin, findAdmin, startSession } from '../auth.js'
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
-  res.setHeader('Access-Control-Allow-Origin', '*')
-  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS')
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type')
-
-  if (req.method === 'OPTIONS') {
-    return res.status(200).end()
+  if (req.method === 'OPTIONS') return res.status(200).end()
+  if (req.method !== 'POST') return res.status(405).json({ success: false, error: 'Method Not Allowed' })
+  const input = adminLoginSchema.safeParse(req.body)
+  if (!input.success) return res.status(400).json({ success: false, error: formError(input.error) })
+  if (!await allowLogin(req, 'admin', input.data.email)) {
+    return res.status(429).json({ success: false, error: 'Try again later or check your email address.' })
   }
-
-  if (req.method !== 'POST') {
-    return res.status(405).json({ success: false, error: 'Method Not Allowed' })
-  }
-
-  try {
-    const { email, password } = req.body || {}
-    const adminEmail = process.env.ADMIN_EMAIL || 'admin@svu.ac.in'
-    const adminPassword = process.env.ADMIN_PASSWORD
-
-    if (!adminPassword) {
-      return res.status(503).json({ success: false, error: 'Admin authentication is not configured on this server.' })
-    }
-
-    if (
-      typeof email === 'string' &&
-      typeof password === 'string' &&
-      email.trim().toLowerCase() === adminEmail.toLowerCase() &&
-      password === adminPassword
-    ) {
-      return res.status(200).json({ success: true, role: 'staff' })
-    }
-
-    return res.status(401).json({ success: false, error: 'Invalid email or password.' })
-  } catch (err) {
-    return res.status(500).json({ success: false, error: (err as Error).message || 'Server error' })
-  }
+  const id = await findAdmin(input.data.email, input.data.password)
+  if (!id) return res.status(401).json({ success: false, error: 'Invalid email or password.' })
+  await startSession(req, res, { id, role: 'admin' })
+  return res.json({ success: true, role: 'staff' })
 }

@@ -1,3 +1,5 @@
+import { z } from 'zod'
+
 export interface StudentRecord {
   _id: string
   university?: string
@@ -86,6 +88,22 @@ export interface ValidationResult {
   error?: string
 }
 
+const optionalId = z.union([z.string().trim().min(1), z.number().finite()]).transform(String).nullish()
+const details = z.looseObject({})
+const importRecord = z.looseObject({
+  _id: optionalId, enrollmentID: optionalId, applicationID: optionalId,
+  personalDetails: details.nullish(),
+  academicDetails: z.looseObject({ nameOfPrograme: z.string().nullish(), branch: z.string().nullish() }).nullish(),
+  course: z.union([z.string(), details]).nullish(),
+  branch: z.union([z.string(), details]).nullish(),
+  prevUniSubjects: details.nullish(),
+  evaluation: z.looseObject({
+    approvalStage: z.coerce.number().int().nonnegative().nullish(),
+    evaluationStatus: z.string().nullish(), subjects: z.array(details).nullish(),
+  }).nullish(),
+}).refine(record => record.personalDetails || record._id || record.enrollmentID || record.applicationID,
+  'Include student details or an ID.')
+
 /**
  * Validates and parses raw JSON input string or parsed object into typed StudentRecord[]
  */
@@ -104,21 +122,13 @@ export function parseAndValidateStudentJson(rawContent: string | unknown): Valid
     const validRecords: StudentRecord[] = []
 
     for (let i = 0; i < rawRecords.length; i++) {
-      const item = rawRecords[i] as Record<string, unknown>
-
-      if (typeof item !== 'object' || item === null) {
-        continue
+      const result = importRecord.safeParse(rawRecords[i])
+      if (!result.success) {
+        const issue = result.error.issues[0]
+        const field = issue.path.join('.')
+        return { isValid: false, records: [], error: 'Record ' + (i + 1) + (field ? ' (' + field + ')' : '') + ': ' + issue.message }
       }
-
-      const hasPersonalDetails = item.personalDetails && typeof item.personalDetails === 'object'
-      const hasStudentId = item._id || item.enrollmentID || item.applicationID
-
-      if (!hasPersonalDetails && !hasStudentId) {
-        continue
-      }
-
-      const rec = item as unknown as StudentRecord
-
+      const rec = result.data as unknown as StudentRecord
       if (!rec._id) {
         rec._id = rec.enrollmentID || rec.applicationID || ('STU_' + crypto.randomUUID())
       }

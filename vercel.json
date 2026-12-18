@@ -1,16 +1,12 @@
 {
   "rewrites": [
     {
-      "source": "/api/students/import",
-      "destination": "/api/index?__handler=import"
-    },
-    {
       "source": "/api/auth/student-login",
-      "destination": "/api/index?__handler=login"
+      "destination": "/api/index?__handler=auth%2Fstudent-login"
     },
     {
       "source": "/api/auth/admin-login",
-      "destination": "/api/index?__handler=admin-login"
+      "destination": "/api/index?__handler=auth%2Fadmin-login"
     },
     {
       "source": "/api/students",
@@ -53,8 +49,33 @@
       "destination": "/api/index?__handler=kampus-launch"
     },
     {
+      "source": "/api/auth/logout",
+      "destination": "/api/index?__handler=auth%2Flogout"
+    },
+    {
+      "source": "/api/evaluation/update-subjects",
+      "destination": "/api/index?__handler=evaluation%2Fupdate-subjects"
+    },
+    {
+      "source": "/api/files",
+      "destination": "/api/index?__handler=files"
+    },
+    {
+      "source": "/api/program",
+      "destination": "/api/index?__handler=program"
+    },
+    {
+      "source": "/api/pre-evaluation",
+      "destination": "/api/index?__handler=pre-evaluation"
+    },
+    {
+      "source": "/api/pre-admissions",
+      "destination": "/api/index?__handler=pre-admissions"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }
-  ]
+  ],
+  "framework": "vite"
 }
