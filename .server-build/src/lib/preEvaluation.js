@@ -1,0 +1,31 @@
+import { z } from 'zod';
+export const assessmentStatuses = ['Equivalent', 'Partially Equivalent', 'Prerequisite Deficiency', 'Appear Exam', 'Improvement'];
+export const examStatuses = ['AESVUT', 'ALV', 'APDESVU', 'MIPRSV', 'IRSV', 'MAJPRSI', 'MAJPRSVII'];
+export const transferStatuses = ['Recommended for Credit Transfer', 'Conditional Credit Transfer'];
+export const subjectCategories = ['Basic science', 'Engineering foundation', 'Basic core', 'Intermediate core'];
+export const deficiencySessions = ['Nov 2026 – Dec 2026', 'May 2027 – June 2027', 'Nov 2027 – Dec 2027', 'May 2028 – June 2028'];
+export const academicPeriods = ['July 2026 – Nov 2026', 'Jan 2027 – May 2027', 'July 2027 – Nov 2027', 'Jan 2028 – May 2028'];
+export const examSessions = ['Dec 2026 – Jan 2027', 'June 2027 – July 2027', 'Dec 2027 – Jan 2028', 'June 2028 – July 2028'];
+const transfer = {
+    previousUniversityCredit: z.string().regex(/^\d{1,4}(?:\.\d{1,2})?$/, 'Enter previous university credit with up to two decimal places.'),
+    grade: z.string().trim().min(1, 'Enter a grade.').max(40),
+    transferCreditStatus: z.enum(transferStatuses, { error: 'Select a transfer credit status.' }),
+};
+const exam = {
+    examStatus: z.enum(examStatuses, { error: 'Select an exam status.' }),
+    academicPeriodSr: z.enum(academicPeriods, { error: 'Select an academic period (SR).' }),
+    examSessionSr: z.enum(examSessions, { error: 'Select an exam session (SR).' }),
+    academicPeriodUr: z.enum(academicPeriods, { error: 'Select an academic period (UR).' }),
+    examSessionUr: z.enum(examSessions, { error: 'Select an exam session (UR).' }),
+};
+export const assessmentSchema = z.discriminatedUnion('assessmentStatus', [
+    z.object({ assessmentStatus: z.literal('Equivalent'), ...transfer }),
+    z.object({ assessmentStatus: z.literal('Partially Equivalent'), ...transfer }),
+    z.object({ assessmentStatus: z.literal('Prerequisite Deficiency'),
+        examStatus: exam.examStatus,
+        examSession: z.enum(deficiencySessions, { error: 'Select an exam session.' }),
+        subjectCategory: z.enum(subjectCategories, { error: 'Select a subject category.' }),
+    }),
+    z.object({ assessmentStatus: z.literal('Appear Exam'), ...exam }),
+    z.object({ assessmentStatus: z.literal('Improvement'), ...exam }),
+], { error: 'Select an assessment status.' });

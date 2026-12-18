@@ -6,7 +6,6 @@ import {
   ClipboardList, Folder, Briefcase, X, BookOpen,
 } from 'lucide-react'
 import AdminPageShell from '../components/AdminPageShell'
-import { APP_URL } from '../lib/config'
 
 export const Route = createFileRoute('/students')({
   beforeLoad: () => {
@@ -321,7 +320,7 @@ function StudentDirectoryPage() {
 
   const openEvaluationReport = (student: DbStudent) => {
     localStorage.setItem('admin-preview-student', JSON.stringify(student))
-    window.open(`${APP_URL}/report?admin=1`, '_blank')
+    window.open('/report?admin=1', '_blank', 'noopener')
   }
 
   const openModal = (student: DbStudent, tab: ModalTab) => {
